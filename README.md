@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# La box mystère du chef
 
-## Getting Started
+Un plat secret par semaine, commandé en ligne avant le lundi 12h30 et livré chaud le soir.
 
-First, run the development server:
+## Démarrer
+
+Node 24 (voir `.nvmrc`).
 
 ```bash
+nvm use
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Commande | Rôle |
+|---|---|
+| `npm run lint` | Analyse du code |
+| `npm run typecheck` | Vérification des types |
+| `npm test` | Tests unitaires |
+| `npm run build` | Build de production |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Choix techniques
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js (App Router), TypeScript, Tailwind CSS.
+- CSP stricte avec un nonce par requête (`src/proxy.ts`). Les pages sont donc rendues à chaque requête.
+- Les règles de temps sont calculées côté serveur (`src/lib/schedule.ts`).
 
-## Learn More
+## Valeurs provisoires, à confirmer avec le client
 
-To learn more about Next.js, take a look at the following resources:
+Elles sont regroupées dans `src/config/box.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Sujet | Valeur actuelle |
+|---|---|
+| Lieu et fuseau | Cotonou, UTC+1 |
+| Prix | 5 000 XOF, livraison comprise |
+| Stock | 150 box par lundi |
+| Compte client | Commande sans compte |
+| Nom du chef | Chef Sèna (fictif) |
