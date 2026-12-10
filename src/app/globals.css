@@ -266,7 +266,7 @@ body {
 /* Dans « base » pour que les champs à simple ligne puissent le retirer. */
 @layer base {
   :focus-visible {
-    outline: 3px solid var(--color-red);
+    outline: 3px solid var(--color-flame);
     outline-offset: 2px;
   }
 }

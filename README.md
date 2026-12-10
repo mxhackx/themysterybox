@@ -30,7 +30,7 @@ npm run dev
 
 ## Commandes et paiement
 
-- Le formulaire est en trois étapes : allergies, horaire, informations et paiement.
+- Le formulaire est en deux étapes : allergies et horaire, puis informations et paiement.
 - Une réservation verrouille la semaine le temps de compter les places : pas de survente.
 - La place est gardée 10 minutes. Elle est libérée en cas de refus ou à l'expiration.
 - Seul `recordPaymentResult` confirme une commande. Un webhook reçu deux fois ne change rien.
@@ -47,7 +47,7 @@ npm run dev
   puis conversion en WebP dans `public/3d/`.
   La vapeur vient de `python3 scripts/steam.py public/3d/steam.webp`.
 - Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
-- Sur ordinateur, la commande s’ouvre en fenêtre (2 étapes) ; sur téléphone, en plein écran (3 étapes).
+- La commande s’ouvre en fenêtre sur ordinateur et en plein écran sur téléphone.
 - L’indice 2 n’est envoyé qu’aux commandes payées, avec une animation d’ouverture de la box.
 - La photo de la cheffe est provisoire (612 px, format d’aperçu d’une banque d’images) : acheter la licence
   ou mettre une photo de la vraie cheffe avant la mise en ligne.

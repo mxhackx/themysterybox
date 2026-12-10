@@ -56,7 +56,7 @@ export function DetailsStep({ details, showAll, onChange }: Props) {
               />
               <span
                 aria-hidden="true"
-                className="flex size-17 items-center justify-center rounded-full border-[1.5px] border-line bg-panel text-[13px] font-extrabold text-muted peer-checked:border-[3px] peer-checked:border-red peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-red"
+                className="flex size-17 items-center justify-center rounded-full border-[1.5px] border-line bg-panel text-[13px] font-extrabold text-muted peer-checked:border-[3px] peer-checked:border-flame peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flame"
               >
                 {operator.id}
               </span>
@@ -94,7 +94,7 @@ export function DetailsStep({ details, showAll, onChange }: Props) {
         aria-pressed={Boolean(details.position)}
         disabled={location === "searching"}
         onClick={locate}
-        className={`min-h-12 cursor-pointer self-start rounded-full border-[1.5px] px-4 text-sm font-extrabold ${details.position ? "border-crimson bg-crimson" : "border-line"}`}
+        className={`min-h-12 cursor-pointer self-start rounded-full border-[1.5px] px-4 text-sm font-extrabold ${details.position ? "border-flame bg-flame text-night" : "border-line"}`}
       >
         {details.position
           ? "Position ajoutée ✓"

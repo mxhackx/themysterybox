@@ -24,7 +24,7 @@ export function SlotStep({ day, slots, selected, onSelect }: Props) {
               onClick={() => onSelect(slot.id)}
               className={`flex min-h-14 w-full items-baseline justify-between px-0.5 pt-2 pb-1.5 ${
                 on
-                  ? "border-b-[3px] border-red text-red"
+                  ? "border-b-[3px] border-flame text-flame"
                   : `border-b-[1.5px] border-line ${full ? "text-muted" : "cursor-pointer"}`
               }`}
             >

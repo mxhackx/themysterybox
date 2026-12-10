@@ -80,7 +80,7 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
       <div className={shell}>
         <div className="flex flex-col gap-5">
           <h1 className={heading}>{ended.title}</h1>
-          <p role="alert" className="border-l-4 border-red bg-panel px-4 py-3 leading-relaxed">
+          <p role="alert" className="border-l-4 border-flame bg-panel px-4 py-3 leading-relaxed">
             ⚠ {ended.text}
           </p>
         </div>

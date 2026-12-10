@@ -38,19 +38,10 @@ const FAILURES: Record<Failure, string> = {
 
 const TITLES = { 1: "Une allergie ?", 2: "Quelle heure ?", 3: "Infos et paiement" };
 
-const SECTIONS = {
-  phone: [[1], [2], [3]],
-  desktop: [[1, 2], [3]],
-} as const;
+// Deux étapes : allergies et horaire, puis infos et paiement.
+const PAGES: readonly (readonly FormState["step"][])[] = [[1, 2], [3]];
 
 const subscribe = () => () => {};
-
-const DESKTOP = "(min-width: 768px)";
-function subscribeDesktop(onChange: () => void) {
-  const query = window.matchMedia(DESKTOP);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
 
 /** Le formulaire lit sessionStorage : on ne l'affiche qu'une fois dans le navigateur. */
 export function OrderForm(props: Props) {
@@ -65,11 +56,6 @@ function Form({ week, closed, simulation }: Props) {
   const [sending, startSending] = useTransition();
   const { step, data, orderId } = state;
   const close = useClose();
-  const desktop = useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  );
 
   useEffect(() => saveState(state), [state]);
 
@@ -118,10 +104,8 @@ function Form({ week, closed, simulation }: Props) {
   // On ne reste jamais sur une étape dont les précédentes ne sont plus valides.
   const current = allergyBlock || allergyMissing ? 1 : !slot && step === 3 ? 2 : step;
 
-  // Sur ordinateur, allergies et horaire tiennent sur la même étape.
-  const pages: readonly (readonly FormState["step"][])[] = desktop ? SECTIONS.desktop : SECTIONS.phone;
-  const page = pages.findIndex((sections) => sections.includes(current));
-  const sections = pages[page];
+  const page = PAGES.findIndex((sections) => sections.includes(current));
+  const sections = PAGES[page];
 
   const allergyReason = allergyBlock ? "Commande impossible" : allergyMissing;
   const blocked =
@@ -131,7 +115,7 @@ function Form({ week, closed, simulation }: Props) {
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (blocked || sending) return;
-    if (current !== 3) return goTo(pages[page + 1][0]);
+    if (current !== 3) return goTo(PAGES[page + 1][0]);
 
     const errors = fieldErrors(data);
     const firstWrong = Object.entries(errors).find(([, message]) => message)?.[0];
@@ -165,33 +149,15 @@ function Form({ week, closed, simulation }: Props) {
 
   return (
     <>
-      <div className="flex items-center justify-between px-6 pt-2 text-sm font-extrabold">
+      <div className="flex px-6 pt-2 text-sm font-extrabold">
         <CloseButton className="min-h-11">Fermer</CloseButton>
-        <span>
-          {page + 1} sur {pages.length}
-        </span>
       </div>
-      <nav aria-label="Étapes" className="flex gap-1.5 px-6">
-        {pages.map((group, i) => (
-          <button
-            key={group[0]}
-            type="button"
-            disabled={i >= page}
-            aria-current={i === page ? "step" : undefined}
-            aria-label={`Étape ${i + 1} sur ${pages.length} : ${group.map((n) => TITLES[n]).join(" ")}`}
-            onClick={() => goTo(group[0])}
-            className="flex h-11 flex-1 items-center enabled:cursor-pointer"
-          >
-            <span className={`h-1 w-full rounded-full ${i <= page ? "bg-crimson" : "bg-cream/20"}`} />
-          </button>
-        ))}
-      </nav>
 
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         {/* Titre hors de la zone défilante : la box garde son élan d'une étape à l'autre. */}
         <div className="flex items-center justify-between gap-3 px-6 pt-3 pb-1">
           <h1 className="font-display text-[28px] leading-tight">{TITLES[sections[0]]}</h1>
-          <FormBox step={page} steps={pages.length} />
+          <FormBox step={page} steps={PAGES.length} />
         </div>
         {/* `key` : chaque étape repart du haut. */}
         <div key={page} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto px-6 pt-2 pb-2">
@@ -219,15 +185,28 @@ function Form({ week, closed, simulation }: Props) {
             </>
           )}
         </div>
-        <div className="px-6 pt-2.5 pb-5">
+        <div className="px-6 pt-2.5 pb-2">
           {failure && (
-            <p role="alert" className="mb-3 border-l-4 border-red bg-panel px-4 py-3 text-sm leading-relaxed">
+            <p role="alert" className="mb-3 border-l-4 border-flame bg-panel px-4 py-3 text-sm leading-relaxed">
               ⚠ {failure}
             </p>
           )}
           <button type="submit" disabled={Boolean(blocked) || sending} className={primaryButton}>
             {action}
           </button>
+          <div className="flex min-h-11 items-center justify-between text-sm font-extrabold">
+            {page > 0 ? (
+              <button type="button" onClick={() => goTo(PAGES[page - 1][0])} className="min-h-11 cursor-pointer">
+                ← Retour
+              </button>
+            ) : (
+              <span />
+            )}
+            <p className="text-ash">
+              <span className="sr-only">Étape </span>
+              {page + 1}/{PAGES.length}
+            </p>
+          </div>
         </div>
       </form>
     </>

@@ -39,7 +39,7 @@ export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) 
           aria-controls="allergies"
           aria-describedby="allergies-titre"
           onClick={() => setOpen(!open)}
-          className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left text-[17px] font-medium ${open ? "border-b-[3px] border-red" : "border-b-[1.5px] border-line"}`}
+          className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left text-[17px] font-medium ${open ? "border-b-[3px] border-flame" : "border-b-[1.5px] border-line"}`}
         >
           <span className={selected.length ? "" : "text-muted"}>{summary || "Choisir…"}</span>
           <span aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`}>
@@ -58,7 +58,7 @@ export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) 
                     onChange({ allergies: toggleAllergy(selected, allergy.id) });
                     if (allergy.id === "aucune" && !selected.includes("aucune")) setOpen(false);
                   }}
-                  className="size-5 accent-red"
+                  className="size-5 accent-flame"
                 />
                 {allergy.label}
               </label>
@@ -83,7 +83,7 @@ export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) 
       )}
 
       {conflicts(selected, other, boxAllergens).length > 0 && (
-        <p role="alert" className="border-l-4 border-red bg-panel px-4 py-3 leading-relaxed">
+        <p role="alert" className="border-l-4 border-flame bg-panel px-4 py-3 leading-relaxed">
           <strong>⚠ Pas cette semaine.</strong> La box contient cet allergène.
         </p>
       )}
