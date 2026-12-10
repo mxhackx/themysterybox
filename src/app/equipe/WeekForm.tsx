@@ -1,6 +1,6 @@
 import { box } from "@/config/box";
 import { ALLERGIES } from "@/lib/allergies";
-import type { Dashboard } from "@/lib/team";
+import { MAX_PRICE, MIN_PRICE, type Dashboard } from "@/lib/team";
 import { ActionForm } from "./ActionForm";
 import { saveWeek } from "./actions";
 
@@ -38,11 +38,11 @@ export function WeekForm({ week, slots }: Pick<Dashboard, "week" | "slots">) {
       </fieldset>
 
       <label className={label}>
-        Stock de la semaine ({box.weeklyStock} au plus)
-        <input name="capacity" type="number" min={1} max={box.weeklyStock} defaultValue={week.capacity} required className={input} />
+        Prix d’une box (F CFA, livraison comprise)
+        <input name="price" type="number" min={MIN_PRICE} max={MAX_PRICE} defaultValue={week.price} required className={input} />
       </label>
       <fieldset>
-        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau</legend>
+        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau ({box.weeklyStock} box par lundi)</legend>
         <div className="grid grid-cols-4 gap-2">
           {slots.map((slot) => (
             <label key={slot.id} className={label}>

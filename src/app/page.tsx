@@ -78,7 +78,7 @@ function Glow() {
 }
 
 /** Dernier panneau : les indices de la semaine, puis le déroulé du lundi. */
-function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
+function WeekPanel({ clues, price }: { clues: (string | null)[] | null; price: number }) {
   return (
     <section className={`${section} pt-16 pb-6 md:pb-10`}>
       <div className="relative overflow-hidden rounded-[36px] bg-clay">
@@ -125,7 +125,7 @@ function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
               </ul>
               <div className="flex flex-col items-center gap-4">
                 <OrderLink>Réserve ta box</OrderLink>
-                <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+                <p className="text-sm font-extrabold">{formatPrice(price)}, livraison comprise</p>
               </div>
             </div>
           )}
@@ -163,6 +163,7 @@ export default async function Home() {
   const now = new Date();
   const week = await openWeek(now);
   const account = await currentAccount();
+  const price = week?.price ?? box.priceXof;
 
   return (
     <div className="overflow-x-clip">
@@ -185,7 +186,7 @@ export default async function Home() {
                       <span className="text-flame">Tu devines.</span>
                     </h1>
                     <OrderLink>Réserve ta box</OrderLink>
-                    <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+                    <p className="text-sm font-extrabold">{formatPrice(price)}, livraison comprise</p>
                     <Countdown closesAt={(week?.closesAt ?? nextCutoff(now)).getTime()} now={now.getTime()} />
                   </div>
                   <div className="order-first min-w-0 md:order-none">
@@ -242,7 +243,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <WeekPanel clues={week?.clues ?? null} />
+        <WeekPanel clues={week?.clues ?? null} price={price} />
       </main>
     </div>
   );

@@ -74,12 +74,13 @@ npm run dev
 
 ## Espace équipe
 
-- `/equipe` : préparer un lundi, publier les indices et les allergènes, fixer le stock et les places,
+- `/equipe` : préparer un lundi, publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
+  créneau (150 box par lundi, fixe),
   voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
   remboursements.
 - Accès : les e-mails de `ADMIN_EMAILS`, avec un code à usage unique ; session de 12 heures,
   distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès aussitôt.
-- Le stock ne peut pas descendre sous les box déjà prises. Si les allergènes changent après une
+- Un créneau ne peut pas descendre sous les box déjà prises, ni le total sous 150 places. Si les allergènes changent après une
   commande, celle-ci est signalée.
 
 ### Pas encore fait

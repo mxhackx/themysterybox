@@ -73,7 +73,7 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
       dish: text("dish"),
       clues: [text("clue1"), text("clue2"), text("clue3")],
       allergens: form.getAll("allergens").map(String),
-      capacity: Number(form.get("capacity")),
+      price: Number(form.get("price")),
       slots: [...form.keys()]
         .filter((name) => name.startsWith("slot-"))
         .map((name) => ({ id: Number(name.slice(5)), capacity: Number(form.get(name)) })),

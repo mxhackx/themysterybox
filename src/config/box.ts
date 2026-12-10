@@ -3,8 +3,8 @@ export const box = {
   name: "La box du lundi",
   chef: "Afi Adjovi", // nom provisoire des maquettes
   city: "Cotonou",
-  priceXof: 5000, // livraison comprise
-  weeklyStock: 150,
+  priceXof: 5000, // livraison comprise ; modifiable par semaine dans /equipe
+  weeklyStock: 150, // fixe
   // Bénin : UTC+1 toute l’année, sans heure d’été.
   timeZone: "Africa/Porto-Novo",
   utcOffsetMinutes: 60,
