@@ -199,17 +199,19 @@ export default async function Home() {
       </div>
 
       <main>
-        <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-10`}>
-          <div className="grid overflow-hidden rounded-[36px] bg-panel md:grid-cols-2">
-            <div className="relative aspect-[3/2] md:aspect-auto md:min-h-[28rem]">
-              <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover" />
+        <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
+          <div className="flex flex-col items-center gap-8 px-3 md:flex-row md:gap-16 md:px-16 xl:px-28">
+            <div className="relative w-full max-w-[36rem] shrink-0 overflow-hidden rounded-[28px] md:w-1/2">
+              <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="h-auto w-full saturate-[0.9]" />
+              {/* Fondu léger : le bas de la photo rejoint le noir de la page. */}
+              <div className="absolute inset-0 bg-linear-to-t from-night/70 to-transparent to-40%" />
             </div>
-            <div className="flex flex-col items-start justify-center gap-4 px-9 py-10">
+            <div className="flex max-w-xl flex-col items-start gap-4">
               <p className={`${eyebrow} text-amber`}>La cheffe</p>
               <h2 id="cheffe-titre" className={title}>
                 {box.chef}
               </h2>
-              <p className="max-w-md leading-relaxed text-ash">
+              <p className="text-lg leading-relaxed text-ash">
                 Chaque semaine, elle choisit un seul plat et met toute son attention dedans. Toi, tu
                 ne le découvres qu’en ouvrant ta box.
               </p>
