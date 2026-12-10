@@ -40,17 +40,26 @@ npm run dev
 - Sans base ou sans prestataire de paiement, la commande est fermée. `PAYMENT_PROVIDER=simulation`
   sert au développement et est ignoré sur l'environnement de production Vercel.
 
+### FeexPay
+
+- `PAYMENT_PROVIDER=feexpay` avec les variables `FEEXPAY_*` de `.env.example`.
+- Bac à sable : seuls les numéros de test passent (fin `00` accepté, `01` refusé, `05` accepté
+  après 20 s). Il est refusé sur l'environnement de production Vercel.
+- Le statut est toujours relu chez FeexPay : pendant que le client attend, et à la réception du
+  webhook `/api/feexpay/webhook` (à déclarer dans leur tableau de bord).
+- Les remboursements se font à la main depuis FeexPay ; la liste est dans `/equipe`.
+
 ## Design
 
 - Terracotta, brun et crème ; le « ? » est un simple caractère, pour éviter l'aspect jeu.
-- La marmite (accueil), la box (formulaire, paiement) et le « ? » sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
+- La marmite (accueil) et la box (formulaire, paiement) sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
   puis conversion en WebP dans `public/3d/`.
   La vapeur vient de `python3 scripts/steam.py public/3d/steam.webp`.
 - Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
 - La commande s’ouvre en fenêtre sur ordinateur et en plein écran sur téléphone.
 - L’indice 2 n’est envoyé qu’aux commandes payées, avec une animation d’ouverture de la box.
-- La photo de la cheffe est provisoire (612 px, format d’aperçu d’une banque d’images) : acheter la licence
-  ou mettre une photo de la vraie cheffe avant la mise en ligne.
+- La photo de la cheffe est provisoire (une autre personne, droits non acquis) : la remplacer par celle de la
+  vraie cheffe avant la mise en ligne. Les logos des opérateurs restent la propriété de leurs marques.
 
 ## Comptes
 
@@ -59,7 +68,8 @@ npm run dev
   e-mail nouveau. Sinon il faut le code à 6 chiffres envoyé par e-mail (10 minutes, 5 essais,
   5 envois par heure).
 - La photo est réduite dans le navigateur (256 px, JPEG) et rangée en base.
-- En production, définir `RESEND_API_KEY` et `EMAIL_FROM` ; sinon la récupération est indisponible.
+- En production, définir `RESEND_API_KEY` et `EMAIL_FROM` (domaine vérifié chez Resend) ; sinon la
+  récupération est indisponible. Un reçu part aussi à chaque paiement confirmé.
 - Après une mise à jour du schéma : `npm run db:migrate`.
 
 ## Espace équipe

@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { attachOrder } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
+import { FeexpayError } from "@/lib/feexpay";
 import { parseOrderInput } from "@/lib/order-input";
 import {
   createReservation,
@@ -13,14 +14,14 @@ import {
   type OrderStatus,
   type ReservationError,
 } from "@/lib/orders";
-import { getPaymentProvider } from "@/lib/payment";
+import { confirmPayment, getPaymentProvider, refreshOrderPayment, setPaymentReference } from "@/lib/payment";
 import { currentAccount, openSession } from "@/lib/session";
 
 // Chaque fonction exportée ici est un point d'entrée public.
 
 export type PlaceOrderResult =
   | { ok: true; orderId: string }
-  | { ok: false; error: ReservationError | "invalid" | "unavailable" | "payment" };
+  | { ok: false; error: ReservationError | "invalid" | "unavailable" | "payment" | "phone" | "test_number" };
 
 export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
   const db = getDb();
@@ -49,12 +50,16 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
     console.error("Création du compte impossible", error);
   }
   try {
-    await provider.requestPayment({
-      reference: orderId,
+    const reference = await provider.requestPayment({
+      orderId,
       amount,
       phone: input.payPhone ?? input.phone,
       operator: input.operator,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
     });
+    await setPaymentReference(db, provider.name, orderId, reference);
   } catch (error) {
     console.error("Demande de paiement impossible", error);
     await recordPaymentResult(
@@ -62,6 +67,9 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
       { provider: provider.name, reference: orderId, success: false, amount, payload: null },
       now,
     );
+    const code = error instanceof FeexpayError ? error.code : "";
+    if (code === "INVALID_PHONE_NUMBER") return { ok: false, error: "phone" };
+    if (code === "INVALID_SANDBOX_TEST_NUMBER") return { ok: false, error: "test_number" };
     return { ok: false, error: "payment" };
   }
   return { ok: true, orderId };
@@ -70,7 +78,16 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
 export async function checkOrder(orderId: unknown): Promise<OrderStatus> {
   const db = getDb();
   if (!db || typeof orderId !== "string") return { status: "unknown" };
-  return getOrderStatus(db, orderId, new Date());
+  const now = new Date();
+  const provider = getPaymentProvider();
+  if (provider) {
+    try {
+      await refreshOrderPayment(db, provider, orderId, now);
+    } catch (error) {
+      console.error("Statut du paiement illisible", error);
+    }
+  }
+  return getOrderStatus(db, orderId, now);
 }
 
 /** Remplace le webhook en développement. Sans effet avec un vrai prestataire. */
@@ -81,7 +98,7 @@ export async function simulatePayment(orderId: unknown, success: unknown): Promi
 
   const { rows } = await db.query("select montant from orders where id::text = $1", [orderId]);
   if (!rows[0]) return;
-  await recordPaymentResult(
+  await confirmPayment(
     db,
     {
       provider: "simulation",

@@ -36,6 +36,8 @@ const FAILURES: Record<Failure, string> = {
   invalid: "Vérifie tes informations.",
   unavailable: "Les commandes sont indisponibles pour le moment.",
   payment: "La demande de paiement n’est pas partie. Réessaie.",
+  phone: "Ce numéro est refusé. Vérifie qu’il correspond à l’opérateur choisi.",
+  test_number: "Mode test : utilise un numéro qui finit par 00 (accepté) ou 01 (refusé).",
 };
 
 const TITLES = { 1: "Une allergie ?", 2: "Quelle heure ?", 3: "Infos et paiement" };
