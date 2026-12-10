@@ -121,8 +121,11 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     expect(await pay(await reserved(1), true, now, 100)).toBe("to_refund");
   });
 
-  it("ne publie un indice qu'à son heure", async () => {
-    expect((await getOpenWeek(db, new Date("2026-12-10T10:59:00Z")))?.clues).toEqual(["un", null, null]);
-    expect((await getOpenWeek(db, new Date("2026-12-10T11:00:00Z")))?.clues).toEqual(["un", "deux", null]);
+  it("réserve l'indice 2 aux commandes payées", async () => {
+    expect((await getOpenWeek(db, new Date("2026-12-13T12:00:00Z")))?.clues).toEqual(["un", null, null]);
+    const id = await reserved(1);
+    expect(await getOrderStatus(db, id, now)).toEqual({ status: "pending" });
+    await pay(id);
+    expect(await getOrderStatus(db, id, now)).toMatchObject({ status: "paid", clue: "deux" });
   });
 });

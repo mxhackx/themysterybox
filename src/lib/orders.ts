@@ -26,12 +26,11 @@ export type OpenWeek = {
 };
 
 export async function getOpenWeek(db: Pool, now: Date): Promise<OpenWeek | null> {
-  // Indice 2 le jeudi à 12h, indice 3 le samedi à 12h (heure du Bénin).
+  // Indice 3 le samedi à 12h (heure du Bénin). L'indice 2 est réservé aux commandes payées :
+  // il ne sort que par `getOrderStatus`.
   const { rows } = await db.query(
     `select id, date_livraison::text as day, cloture_a, capacite_totale, prix, allergenes,
        nullif(indice_1, '') as c1,
-       case when $1 >= (date_livraison - 4 + time '12:00') at time zone 'Africa/Porto-Novo'
-            then nullif(indice_2, '') end as c2,
        case when $1 >= (date_livraison - 2 + time '12:00') at time zone 'Africa/Porto-Novo'
             then nullif(indice_3, '') end as c3
      from weeks where cloture_a > $1 order by cloture_a limit 1`,
@@ -56,7 +55,7 @@ export async function getOpenWeek(db: Pool, now: Date): Promise<OpenWeek | null>
     closesAt: week.cloture_a,
     price: week.prix,
     allergens: week.allergenes,
-    clues: [week.c1, week.c2, week.c3],
+    clues: [week.c1, null, week.c3],
     remaining,
     slots: slots.rows.map((s) => ({
       id: s.id,
@@ -250,7 +249,7 @@ export async function recordPaymentResult(
 
 export type OrderStatus =
   | { status: "pending" | "failed" | "expired" | "refund" | "unknown" }
-  | { status: "paid"; time: string; deliveryDate: string; code: string };
+  | { status: "paid"; time: string; deliveryDate: string; code: string; clue: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -258,7 +257,7 @@ export async function getOrderStatus(db: Pool, orderId: string, now: Date): Prom
   if (!UUID.test(orderId)) return { status: "unknown" };
   const { rows } = await db.query(
     `select o.statut, o.expire_a, o.code_livraison, to_char(s.heure, 'HH24"h"MI') as time,
-       w.date_livraison::text as day, p.statut as payment
+       w.date_livraison::text as day, nullif(w.indice_2, '') as clue, p.statut as payment
      from orders o join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
        join payments p on p.order_id = o.id
      where o.id = $1`,
@@ -268,7 +267,13 @@ export async function getOrderStatus(db: Pool, orderId: string, now: Date): Prom
   if (!order) return { status: "unknown" };
 
   if (order.statut === "paye" || order.statut === "livre") {
-    return { status: "paid", time: order.time, deliveryDate: order.day, code: order.code_livraison };
+    return {
+      status: "paid",
+      time: order.time,
+      deliveryDate: order.day,
+      code: order.code_livraison,
+      clue: order.clue,
+    };
   }
   if (order.statut === "echoue") return { status: "failed" };
   if (order.statut === "annule") return { status: order.payment === "reussi" ? "refund" : "failed" };
