@@ -5,16 +5,24 @@ import { hint } from "./ui";
 
 type Props = {
   details: Details;
+  /** Client connecté : un récapitulatif remplace la saisie. */
+  known: Details | null;
   /** Vrai après une tentative de paiement : toutes les erreurs s'affichent. */
   showAll: boolean;
   onChange: (patch: Partial<Details>) => void;
 };
 
-export function DetailsStep({ details, showAll, onChange }: Props) {
+/** 0197000042 → 01 97 00 00 42 */
+const spaced = (phone: string) => phone.replace(/\d{2}(?=\d)/g, "$& ");
+
+export function DetailsStep({ details, known, showAll, onChange }: Props) {
   const [left, setLeft] = useState<Partial<Record<FieldName, boolean>>>({});
   const [location, setLocation] = useState<"idle" | "searching" | "denied">("idle");
   const errors = fieldErrors(details);
   const otherNumber = details.payPhone !== null;
+  // Décidé à l'ouverture : un champ ne disparaît pas pendant qu'on le remplit.
+  const [newNumber, setNewNumber] = useState(() => Boolean(known) && details.payPhone !== known!.payPhone);
+  const [newAddress, setNewAddress] = useState(() => !known || !details.address || details.address !== known.address);
 
   const field = (name: FieldName) => ({
     id: name,
@@ -40,31 +48,126 @@ export function DetailsStep({ details, showAll, onChange }: Props) {
     );
   }
 
+  const operators = (
+    <fieldset>
+      <legend className="sr-only">Opérateur mobile money</legend>
+      <div className="flex justify-between">
+        {OPERATORS.map((operator) => (
+          <label key={operator.id} className="flex cursor-pointer flex-col items-center gap-2">
+            <input
+              type="radio"
+              name="operateur"
+              className="peer sr-only"
+              checked={details.operator === operator.id}
+              onChange={() => onChange({ operator: operator.id })}
+            />
+            <span
+              aria-hidden="true"
+              className="flex size-17 items-center justify-center rounded-full border-[1.5px] border-line bg-panel text-[13px] font-extrabold text-muted peer-checked:border-[3px] peer-checked:border-flame peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flame"
+            >
+              {operator.id}
+            </span>
+            <span className="text-xs font-bold">{operator.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+  const delivery = (
+    <>
+      <Field {...field("address")} label="Où te livrer ?" autoComplete="street-address" placeholder="Quartier, rue ou repère" maxLength={200} />
+      <button
+        type="button"
+        aria-pressed={Boolean(details.position)}
+        disabled={location === "searching"}
+        onClick={locate}
+        className={`min-h-12 cursor-pointer self-start rounded-full border-[1.5px] px-4 text-sm font-extrabold ${details.position ? "border-flame bg-flame text-night" : "border-line"}`}
+      >
+        {details.position
+          ? "Position ajoutée ✓"
+          : location === "searching"
+            ? "Recherche…"
+            : "Ajouter ma position (facultatif)"}
+      </button>
+      <p className={hint} aria-live="polite">
+        {location === "denied"
+          ? "⚠ Position indisponible. Ton adresse écrite suffit."
+          : "Ta position est facultative : elle aide le livreur, elle ne remplace pas ton adresse écrite."}
+      </p>
+    </>
+  );
+  const confirmation = <p className={hint}>Tu recevras une demande de validation sur ton téléphone.</p>;
+
+  if (known) {
+    const row = "flex items-center justify-between gap-3 border-b border-line pb-3";
+    const label = "block text-[13px] font-bold text-ash";
+    return (
+      <>
+        <p className="text-sm leading-relaxed">
+          <strong className="block text-base">
+            {known.firstName} {known.lastName}
+          </strong>
+          {known.email}
+        </p>
+
+        <div className={row}>
+          <p className="font-extrabold">
+            <span className={label}>Numéro à débiter</span>
+            {newNumber ? "Nouveau numéro" : `+229 ${spaced(details.payPhone ?? details.phone)}`}
+            {!newNumber && (
+              <span className="block text-sm font-bold">{OPERATORS.find((o) => o.id === details.operator)!.label}</span>
+            )}
+          </p>
+          <button
+            type="button"
+            aria-expanded={newNumber}
+            onClick={() => {
+              setNewNumber(!newNumber);
+              onChange(newNumber ? { payPhone: known.payPhone, operator: known.operator } : { payPhone: "" });
+              setLeft((seen) => ({ ...seen, payPhone: false }));
+            }}
+            className="min-h-11 shrink-0 cursor-pointer text-[13px] font-bold underline"
+          >
+            {newNumber ? "Garder l’ancien" : "Changer le numéro"}
+          </button>
+        </div>
+        {newNumber && (
+          <>
+            {operators}
+            <Field {...field("payPhone")} label="Numéro à débiter" type="tel" inputMode="tel" autoComplete="off" prefix="+229" placeholder="01 00 00 00 00" />
+          </>
+        )}
+
+        {newAddress ? (
+          delivery
+        ) : (
+          <div className={row}>
+            <p className="min-w-0 font-extrabold break-words">
+              <span className={label}>Livraison</span>
+              {details.address}
+              {details.position && " · position GPS"}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setNewAddress(true);
+                // L'ancienne position ne vaut pas pour une nouvelle adresse.
+                onChange({ position: null });
+              }}
+              className="min-h-11 shrink-0 cursor-pointer text-[13px] font-bold underline"
+            >
+              Changer l’adresse
+            </button>
+          </div>
+        )}
+        {confirmation}
+      </>
+    );
+  }
+
   return (
     <>
-      <fieldset>
-        <legend className="sr-only">Opérateur mobile money</legend>
-        <div className="flex justify-between">
-          {OPERATORS.map((operator) => (
-            <label key={operator.id} className="flex cursor-pointer flex-col items-center gap-2">
-              <input
-                type="radio"
-                name="operateur"
-                className="peer sr-only"
-                checked={details.operator === operator.id}
-                onChange={() => onChange({ operator: operator.id })}
-              />
-              <span
-                aria-hidden="true"
-                className="flex size-17 items-center justify-center rounded-full border-[1.5px] border-line bg-panel text-[13px] font-extrabold text-muted peer-checked:border-[3px] peer-checked:border-flame peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flame"
-              >
-                {operator.id}
-              </span>
-              <span className="text-xs font-bold">{operator.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {operators}
 
       <div className="grid grid-cols-2 gap-5">
         <Field {...field("firstName")} label="Prénom" autoComplete="given-name" maxLength={60} />
@@ -88,26 +191,8 @@ export function DetailsStep({ details, showAll, onChange }: Props) {
         <Field {...field("payPhone")} label="Numéro à débiter" type="tel" inputMode="tel" autoComplete="off" prefix="+229" placeholder="01 00 00 00 00" />
       )}
 
-      <Field {...field("address")} label="Où te livrer ?" autoComplete="street-address" placeholder="Quartier, rue ou repère" maxLength={200} />
-      <button
-        type="button"
-        aria-pressed={Boolean(details.position)}
-        disabled={location === "searching"}
-        onClick={locate}
-        className={`min-h-12 cursor-pointer self-start rounded-full border-[1.5px] px-4 text-sm font-extrabold ${details.position ? "border-flame bg-flame text-night" : "border-line"}`}
-      >
-        {details.position
-          ? "Position ajoutée ✓"
-          : location === "searching"
-            ? "Recherche…"
-            : "Ajouter ma position (facultatif)"}
-      </button>
-      <p className={hint} aria-live="polite">
-        {location === "denied"
-          ? "⚠ Position indisponible. Ton adresse écrite suffit."
-          : "Ta position est facultative : elle aide le livreur, elle ne remplace pas ton adresse écrite."}
-      </p>
-      <p className={hint}>Tu recevras une demande de validation sur ton téléphone.</p>
+      {delivery}
+      {confirmation}
     </>
   );
 }

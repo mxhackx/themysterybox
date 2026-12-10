@@ -1,6 +1,7 @@
 // Comptes sans mot de passe : créés à la commande, retrouvés par un code envoyé par e-mail.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
+import type { Details, Operator } from "./order-input";
 
 export const SESSION_DAYS = 90;
 export const CODE_MINUTES = 10;
@@ -41,16 +42,36 @@ export async function endSession(db: Pool, token: string): Promise<void> {
   await db.query("delete from sessions where jeton_hash = $1", [sha256(token)]);
 }
 
-type Buyer = { email: string; firstName: string; lastName: string; phone: string };
+/** Ce que le formulaire reprend pour un client connecté. */
+export async function getCheckoutDetails(db: Pool, accountId: number): Promise<Details | null> {
+  const { rows } = await db.query(
+    `select email, prenom, nom, telephone, adresse, latitude, longitude, operateur, numero_paiement
+     from accounts where id = $1`,
+    [accountId],
+  );
+  const a = rows[0];
+  if (!a) return null;
+  return {
+    email: a.email,
+    firstName: a.prenom,
+    lastName: a.nom,
+    phone: a.telephone,
+    payPhone: a.numero_paiement,
+    operator: a.operateur as Operator,
+    address: a.adresse,
+    position: a.latitude === null ? null : { latitude: a.latitude, longitude: a.longitude },
+  };
+}
 
 /**
  * Rattache une commande à un compte. Saisir l'e-mail d'un autre ne doit rien ouvrir :
- * une session n'est donnée que pour un compte créé à l'instant (le jeton est alors renvoyé).
+ * une session n'est donnée que pour un compte créé à l'instant (le jeton est alors renvoyé),
+ * et seul le titulaire change les infos reprises à la commande suivante.
  */
 export async function attachOrder(
   db: Pool,
   orderId: string,
-  buyer: Buyer,
+  buyer: Details,
   sessionAccountId: number | null,
   now: Date,
 ): Promise<string | null> {
@@ -70,6 +91,14 @@ export async function attachOrder(
     accountId = rows[0].id;
   }
   await db.query("update orders set account_id = $2 where id = $1", [orderId, accountId]);
+  if (token || accountId === sessionAccountId) {
+    await db.query(
+      `update accounts set telephone = $2, adresse = $3, latitude = $4, longitude = $5,
+         operateur = $6, numero_paiement = $7 where id = $1`,
+      [accountId, buyer.phone, buyer.address, buyer.position?.latitude ?? null,
+        buyer.position?.longitude ?? null, buyer.operator, buyer.payPhone],
+    );
+  }
   return token;
 }
 

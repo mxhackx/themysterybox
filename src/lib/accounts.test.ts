@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { attachOrder, getSessionAccount, listOrders, requestLoginCode, savePhoto, verifyLoginCode } from "./accounts";
-import type { OrderInput } from "./order-input";
+import { attachOrder, getCheckoutDetails, getSessionAccount, listOrders, requestLoginCode, savePhoto, verifyLoginCode } from "./accounts";
+import type { Details, OrderInput } from "./order-input";
 import { createReservation, recordPaymentResult } from "./orders";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -11,7 +11,16 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
   const db = new Pool({ connectionString: url });
   const now = new Date("2026-12-10T09:00:00Z");
   const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
-  const buyer = { email: "Ama@Exemple.com", firstName: "Ama", lastName: "Dossou", phone: "0197000001" };
+  const buyer: Details = {
+    email: "Ama@Exemple.com",
+    firstName: "Ama",
+    lastName: "Dossou",
+    phone: "0197000001",
+    operator: "MTN",
+    payPhone: null,
+    address: "Fidjrossè",
+    position: null,
+  };
 
   beforeAll(async () => {
     await db.query(await readFile(new URL("../../db/schema.sql", import.meta.url), "utf8"));
@@ -34,11 +43,7 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
       slotId: 1,
       allergies: ["aucune"],
       otherAllergy: "",
-      operator: "MTN",
       phone: `019700000${n}`,
-      payPhone: null,
-      address: "Fidjrossè",
-      position: null,
     };
     const result = await createReservation(db, input, { now, ipHash: `ip${n}`, provider: "test" });
     if (!result.ok) throw new Error(result.error);
@@ -66,6 +71,18 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
     expect(await attachOrder(db, await order(2), buyer, null, now)).toBeNull();
     const account = await getSessionAccount(db, first!, now);
     expect(await listOrders(db, account!.id, now)).toHaveLength(1);
+  });
+
+  it("reprend les infos du titulaire, jamais celles d'un inconnu", async () => {
+    const token = await attachOrder(db, await order(1), buyer, null, now);
+    const { id } = (await getSessionAccount(db, token!, now))!;
+    await verifyLoginCode(db, buyer.email, await login(), now);
+
+    await attachOrder(db, await order(2), { ...buyer, address: "Ailleurs", payPhone: "0166000000" }, null, now);
+    expect(await getCheckoutDetails(db, id)).toMatchObject({ address: "Fidjrossè", payPhone: null });
+
+    await attachOrder(db, await order(3), { ...buyer, operator: "Moov", payPhone: "0195000000" }, id, now);
+    expect(await getCheckoutDetails(db, id)).toMatchObject({ operator: "Moov", payPhone: "0195000000" });
   });
 
   it("le code ferme les anciennes sessions et rapatrie les commandes", async () => {

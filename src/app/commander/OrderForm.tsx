@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { FormBox } from "@/components/FormBox";
 import { conflicts } from "@/lib/allergies";
 import { formatPrice } from "@/lib/format";
-import { fieldErrors, OPERATORS } from "@/lib/order-input";
+import { fieldErrors, OPERATORS, type Details } from "@/lib/order-input";
 import type { SlotAvailability } from "@/lib/orders";
 import { placeOrder, type PlaceOrderResult } from "./actions";
 import { AllergyStep } from "./AllergyStep";
@@ -20,6 +20,8 @@ type Props = {
   week: { id: number; day: string; price: number; allergens: string[]; slots: SlotAvailability[] } | null;
   closed: { title: string; text: string } | null;
   simulation: boolean;
+  /** Infos du client connecté : on ne les redemande pas. */
+  known: Details | null;
 };
 
 type Failure = Extract<PlaceOrderResult, { ok: false }>["error"];
@@ -49,12 +51,22 @@ export function OrderForm(props: Props) {
   return ready ? <Form {...props} /> : <p className="m-auto text-ash">Chargement…</p>;
 }
 
-function Form({ week, closed, simulation }: Props) {
-  const [state, setState] = useState<FormState>(loadState);
+/** Reprend les réponses gardées ; pour un autre compte, on repart de ses infos. */
+function initialState(known: Details | null): FormState {
+  const saved = loadState();
+  return known && saved.data.email !== known.email ? { ...saved, data: { ...saved.data, ...known } } : saved;
+}
+
+function Form({ week, closed, simulation, known }: Props) {
+  const [state, setState] = useState(() => initialState(known));
   const [attempted, setAttempted] = useState(false);
   const [failure, setFailure] = useState("");
   const [sending, startSending] = useTransition();
   const { step, data, orderId } = state;
+  // Un compte incomplet (nom ou numéro illisible) repasse par le formulaire entier.
+  const identity = known && fieldErrors(known);
+  const recap =
+    identity && !(identity.firstName || identity.lastName || identity.email || identity.phone) ? known : null;
   const close = useClose();
 
   useEffect(() => saveState(state), [state]);
@@ -156,7 +168,9 @@ function Form({ week, closed, simulation }: Props) {
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         {/* Titre hors de la zone défilante : la box garde son élan d'une étape à l'autre. */}
         <div className="flex items-center justify-between gap-3 px-6 pt-3 pb-1">
-          <h1 className="font-display text-[28px] leading-tight">{TITLES[sections[0]]}</h1>
+          <h1 className="font-display text-[28px] leading-tight">
+            {current === 3 && recap ? "Paiement" : TITLES[sections[0]]}
+          </h1>
           <FormBox step={page} steps={PAGES.length} />
         </div>
         {/* `key` : chaque étape repart du haut. */}
@@ -181,7 +195,7 @@ function Form({ week, closed, simulation }: Props) {
                 <span className="text-sm text-ash">1 box mystère · lundi à {slot?.time}</span>
                 <strong className="text-[22px] whitespace-nowrap">{formatPrice(week.price)}</strong>
               </div>
-              <DetailsStep details={data} showAll={attempted} onChange={patch} />
+              <DetailsStep details={data} known={recap} showAll={attempted} onChange={patch} />
             </>
           )}
         </div>

@@ -77,6 +77,13 @@ create table if not exists accounts (
   cree_le timestamptz not null default now()
 );
 
+-- Livraison et paiement repris à la commande suivante. Seul le titulaire connecté les écrit.
+alter table accounts add column if not exists adresse text not null default '';
+alter table accounts add column if not exists latitude double precision;
+alter table accounts add column if not exists longitude double precision;
+alter table accounts add column if not exists operateur text not null default 'MTN';
+alter table accounts add column if not exists numero_paiement text;
+
 alter table orders add column if not exists account_id integer references accounts (id);
 create index if not exists orders_account_idx on orders (account_id);
 

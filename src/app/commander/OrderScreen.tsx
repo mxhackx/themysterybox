@@ -1,8 +1,10 @@
+import { getCheckoutDetails } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { getOpenWeek } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payment";
 import { nextCutoff } from "@/lib/schedule";
+import { currentAccount } from "@/lib/session";
 import { OrderForm } from "./OrderForm";
 import { CloseButton } from "./Shells";
 
@@ -28,6 +30,8 @@ export async function OrderScreen() {
   const now = new Date();
   const week = await getOpenWeek(db, now);
   const simulation = provider.name === "simulation";
+  const account = await currentAccount();
+  const known = account ? await getCheckoutDetails(db, account.id) : null;
 
   // Une commande en cours reste suivie même si la box est complète ou fermée.
   const closed = !week
@@ -42,6 +46,7 @@ export async function OrderScreen() {
   return (
     <OrderForm
       simulation={simulation}
+      known={known}
       closed={closed}
       week={
         week && {
