@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- voir MysteryBox */
+/* eslint-disable @next/next/no-img-element -- voir Marmite */
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { HeroSlider } from "@/components/HeroSlider";
-import { MysteryBox } from "@/components/MysteryBox";
+import { Marmite } from "@/components/Marmite";
 import { OrderLink } from "@/components/OrderLink";
 import { box } from "@/config/box";
 import { ALLERGIES } from "@/lib/allergies";
@@ -33,7 +33,7 @@ const eyebrow = "text-[13px] font-extrabold uppercase";
 function Header({ hasWeek }: { hasWeek: boolean }) {
   return (
     <header className="flex items-center justify-between gap-4 px-5 py-4 md:px-8 md:py-6">
-      <p className="font-display text-[22px] leading-none">
+      <p className="font-display text-[22px] leading-none whitespace-nowrap">
         La box
         <br />
         <span className="text-flame">du lundi</span>
@@ -181,7 +181,7 @@ export default async function Home() {
                     {week && <Countdown closesAt={week.closesAt.getTime()} now={now.getTime()} />}
                   </div>
                   <div className="order-first min-w-0 md:order-none">
-                    <MysteryBox />
+                    <Marmite />
                   </div>
                 </div>
               ),

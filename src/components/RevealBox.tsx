@@ -1,6 +1,6 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- voir MysteryBox */
+/* eslint-disable @next/next/no-img-element -- voir Marmite */
 import { useState } from "react";
 
 // Trajectoires des braises (classes et non attribut style, à cause de la CSP).

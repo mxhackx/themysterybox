@@ -42,8 +42,8 @@ npm run dev
 
 ## Design
 
-- Noir et couleurs chaudes ; le violet est réservé au point d’interrogation.
-- La box et le « ? » sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
+- Noir et couleurs chaudes ; le violet est réservé au mystère (le « ? »).
+- La marmite (accueil), la box (formulaire, paiement) et le « ? » sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
   puis conversion en WebP dans `public/3d/`.
 - Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
 - Sur ordinateur, la commande s’ouvre en fenêtre (2 étapes) ; sur téléphone, en plein écran (3 étapes).

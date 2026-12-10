@@ -1,6 +1,6 @@
-"""Rendus 3D du site : point d'interrogation, box ouverte et couvercle.
+"""Rendus 3D du site : marmite, box et point d'interrogation (corps et couvercles séparés).
 
-Usage : blender -b -P scripts/render-3d.py -- <dossier_sortie> [échantillons] [question|box|lid ...]
+Usage : blender -b -P scripts/render-3d.py -- <dossier_sortie> [échantillons] [question|box|lid|pot|pot-lid ...]
 Les PNG obtenus sont ensuite convertis en WebP dans public/3d/.
 """
 
@@ -113,6 +113,104 @@ def sphere(location, radius, mat):
     return obj
 
 
+def smooth(points, parts=8):
+    """Courbe de Catmull-Rom passant par les points du profil."""
+    pts = [points[0], *points, points[-1]]
+    out = []
+    for p0, p1, p2, p3 in zip(pts, pts[1:], pts[2:], pts[3:]):
+        for k in range(parts):
+            t = k / parts
+            out.append(tuple(
+                0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                       + (3 * b - a - 3 * c + d) * t**3)
+                for a, b, c, d in zip(p0, p1, p2, p3)
+            ))
+    out.append(points[-1])
+    return out
+
+
+def lathe(name, profile, mat, steps=128):
+    """Solide de révolution autour de Z à partir d'un profil [(rayon, hauteur)]."""
+    verts = [
+        (r * math.cos(2 * math.pi * i / steps), r * math.sin(2 * math.pi * i / steps), z)
+        for i in range(steps)
+        for r, z in profile
+    ]
+    n = len(profile)
+    faces = [
+        (i * n + j, ((i + 1) % steps) * n + j, ((i + 1) % steps) * n + j + 1, i * n + j + 1)
+        for i in range(steps)
+        for j in range(n - 1)
+    ]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def torus(location, major, minor, rotation, mat):
+    bpy.ops.mesh.primitive_torus_add(
+        location=location, rotation=rotation, major_radius=major, minor_radius=minor,
+        major_segments=96, minor_segments=32,
+    )
+    obj = bpy.context.object
+    obj.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    return obj
+
+
+def pot(layer):
+    """Marmite en fonte noire à trois pieds."""
+    reset()
+    iron = material("fonte", "232228", 0.34, grain=0.25)
+    iron.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.75
+    inside = material("interieur", "2a0d0a", 0.6, grain=0.3)
+    copper = material("cuivre", "d9773a", 0.28)
+    copper.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
+
+    if layer == "pot":
+        outer = [(0.0, 0.22), (0.55, 0.24), (0.95, 0.38), (1.22, 0.68), (1.30, 1.0),
+                 (1.22, 1.32), (1.06, 1.55), (1.04, 1.64), (1.16, 1.74), (1.18, 1.80), (1.10, 1.83)]
+        inner = [(1.10, 1.83), (0.99, 1.78), (0.94, 1.62), (1.08, 1.30), (1.15, 1.0),
+                 (1.05, 0.70), (0.80, 0.48), (0.0, 0.38)]
+        lathe("corps", smooth(outer), iron)
+        lathe("creux", smooth(inner), inside)
+        torus((0, 0, 1.52), 1.10, 0.035, (0, 0, 0), copper)  # filet de cuivre
+        for sign in (-1, 1):
+            torus((sign * 1.24, 0, 1.30), 0.27, 0.07, (math.radians(18) * -sign, 0, 0), iron)
+        for i in range(3):
+            a = math.radians(-90 + 120 * i + 25)
+            sphere((0.74 * math.cos(a), 0.74 * math.sin(a), 0.2), 0.19, iron)
+
+        glow = bpy.data.lights.new("braise", "POINT")
+        glow.color = linear("ff7a1a")[:3]
+        glow.energy = 55
+        glow.shadow_soft_size = 0.35
+        lamp = bpy.data.objects.new("braise", glow)
+        lamp.location = (0, 0, 1.15)
+        bpy.context.scene.collection.objects.link(lamp)
+        # Feu doux sous la marmite.
+        area((0, -0.4, -0.35), "ff5a14", 90, 1.8, (0, 0, 0.8))
+    else:
+        dome = [(1.15, 1.83), (1.16, 1.89), (1.02, 1.97), (0.74, 2.11), (0.40, 2.21), (0.0, 2.25)]
+        lathe("couvercle", smooth(dome), iron)
+        lathe("dessous", [(0.0, 2.19), (0.40, 2.15), (0.74, 2.05), (1.02, 1.91), (1.15, 1.83)], iron)
+        torus((0, 0, 1.87), 1.14, 0.03, (0, 0, 0), copper)
+        lathe("tige", [(0.17, 2.22), (0.09, 2.27), (0.09, 2.36)], copper)
+        sphere((0, 0, 2.46), 0.17, copper)
+
+    camera((0, -9.6, 5.2), (0, 0, 1.30), 92)
+    area((-3.5, -3.5, 4.5), "fff1e6", 240, 3, (0, 0, 1.2))
+    area((3.6, 1.8, 2.4), "ff8a3d", 330, 1.4, (0, 0, 1.2))
+    area((-3.6, 2.2, 1.8), "8b5cf6", 260, 1.6, (0, 0, 1.2))  # reflet violet
+    area((1.0, -3.0, 0.4), "e5414c", 45, 2.5, (0, 0, 1.0))
+    render(layer)
+
+
 def render(name):
     bpy.context.scene.render.filepath = f"{OUT}/{name}.png"
     bpy.ops.render.render(write_still=True)
@@ -208,5 +306,10 @@ def box(layer):
     render(layer)
 
 
-for name in args[2:] or ["question", "box", "lid"]:
-    question_mark() if name == "question" else box(name)
+for name in args[2:] or ["question", "box", "lid", "pot", "pot-lid"]:
+    if name == "question":
+        question_mark()
+    elif name.startswith("pot"):
+        pot(name)
+    else:
+        box(name)

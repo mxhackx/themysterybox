@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { FormBox } from "@/components/FormBox";
 import { conflicts } from "@/lib/allergies";
 import { formatPrice } from "@/lib/format";
 import { fieldErrors, OPERATORS } from "@/lib/order-input";
@@ -187,13 +188,13 @@ function Form({ week, closed, simulation }: Props) {
       </nav>
 
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+        {/* Titre hors de la zone défilante : la box garde son élan d'une étape à l'autre. */}
+        <div className="flex items-center justify-between gap-3 px-6 pt-3 pb-1">
+          <h1 className="font-display text-[28px] leading-tight">{TITLES[sections[0]]}</h1>
+          <FormBox step={page} steps={pages.length} />
+        </div>
         {/* `key` : chaque étape repart du haut. */}
-        <div key={page} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto px-6 pt-6 pb-2">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <h1 className="font-display text-[28px] leading-tight">{TITLES[sections[0]]}</h1>
-            {/* eslint-disable-next-line @next/next/no-img-element -- voir MysteryBox */}
-            <img src="/3d/question.webp" alt="" width={900} height={900} className="-my-4 -mr-4 w-24 shrink-0 animate-float" />
-          </div>
+        <div key={page} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto px-6 pt-2 pb-2">
           {sections.includes(1) && (
             <AllergyStep
               selected={data.allergies}
