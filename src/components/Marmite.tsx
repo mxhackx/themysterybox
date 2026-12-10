@@ -30,6 +30,8 @@ export function Marmite() {
       className="relative mx-auto aspect-square w-full max-w-[22rem] md:max-w-[30rem] xl:max-w-[min(42rem,74svh)]"
     >
       <div className={`${layer} translate-y-[8%] -scale-x-100`}>
+        {/* Halo flou derrière la marmite. */}
+        <div className="absolute inset-[18%] top-[30%] rounded-full bg-flame/35 blur-[70px]" />
         <div className="absolute inset-x-[12%] bottom-[8%] h-[22%] animate-simmer rounded-full bg-radial from-flame/70 to-transparent to-70%" />
         <img src="/3d/pot.webp" alt="" width={900} height={900} fetchPriority="high" className={layer} />
         <img src="/3d/pot-lid.webp" alt="" width={900} height={900} className={`${layer} origin-[80%_39%] rotate-[8deg] animate-rattle`} />

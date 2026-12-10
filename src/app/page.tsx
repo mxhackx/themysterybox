@@ -63,9 +63,6 @@ function Glow() {
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       <div className="absolute -top-1/3 -left-1/4 size-[45rem] animate-drift bg-radial from-crimson/40 to-transparent to-70%" />
       <div className="absolute -right-1/4 -bottom-1/3 size-[40rem] animate-drift bg-radial from-flame/30 to-transparent to-70% [animation-delay:-7s]" />
-      <div className="absolute top-1/2 left-1/2 -mt-[45rem] -ml-[45rem] size-[90rem] md:left-3/4">
-        <div className="rays size-full animate-rays" />
-      </div>
     </div>
   );
 }
@@ -227,19 +224,19 @@ export default async function Home() {
         </section>
 
         <section id="a-propos" aria-labelledby="a-propos-titre" className={`${section} pt-16`}>
-          <div className="grid items-center gap-8 md:grid-cols-[3fr_2fr]">
-            <div className="flex flex-col items-start gap-4 md:px-9">
+          <div className="flex flex-col items-center justify-between gap-8 px-3 py-6 md:flex-row md:gap-16 md:px-16 md:py-10 xl:px-28">
+            <div className="flex max-w-xl flex-col items-start gap-4">
               <p className={`${eyebrow} text-amber`}>À propos</p>
               <h2 id="a-propos-titre" className={title}>
                 C’est quoi, la box ?
               </h2>
-              <p className="max-w-xl text-lg leading-relaxed text-ash">
+              <p className="text-lg leading-relaxed text-ash">
                 Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi
                 12h30, la cheffe cuisine, et ta box arrive chaude chez toi entre 18h et 20h, à{" "}
                 {box.city}. Il y en a {box.weeklyStock}, pas une de plus.
               </p>
             </div>
-            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="mx-auto h-auto w-2/3 max-w-[20rem] animate-float md:w-full" />
+            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="h-auto w-40 shrink-0 animate-float md:w-64" />
           </div>
         </section>
 
