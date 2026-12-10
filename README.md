@@ -42,7 +42,7 @@ npm run dev
 
 ## Design
 
-- Noir et couleurs chaudes ; le violet est réservé au mystère (le « ? »).
+- Terracotta, brun et crème ; le « ? » est un simple caractère, pour éviter l'aspect jeu.
 - La marmite (accueil), la box (formulaire, paiement) et le « ? » sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
   puis conversion en WebP dans `public/3d/`.
   La vapeur vient de `python3 scripts/steam.py public/3d/steam.webp`.

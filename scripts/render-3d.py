@@ -1,6 +1,6 @@
-"""Rendus 3D du site : marmite, box et point d'interrogation (corps et couvercles séparés).
+"""Rendus 3D du site : marmite et box (corps et couvercles séparés).
 
-Usage : blender -b -P scripts/render-3d.py -- <dossier_sortie> [échantillons] [question|box|lid|pot|pot-lid ...]
+Usage : blender -b -P scripts/render-3d.py -- <dossier_sortie> [échantillons] [box|lid|pot|pot-lid ...]
 Les PNG obtenus sont ensuite convertis en WebP dans public/3d/.
 """
 
@@ -216,53 +216,6 @@ def render(name):
     bpy.ops.render.render(write_still=True)
 
 
-def question_mark():
-    reset()
-    violet = material("creme", "f1dcc0", 0.28, coat=0.5)  # version terracotta
-    thickness = 0.27
-
-    # Crochet du « ? », dans le plan face à la caméra : (x, z) et poignées.
-    points = [
-        ((-0.66, 0.62), (-0.66, 0.30), (-0.66, 0.99)),
-        ((0.02, 1.22), (-0.40, 1.22), (0.44, 1.22)),
-        ((0.70, 0.62), (0.70, 0.99), (0.70, 0.22)),
-        ((0.20, 0.06), (0.52, 0.22), (-0.04, -0.07)),
-        ((0.00, -0.42), (0.00, -0.20), (0.00, -0.60)),
-    ]
-    curve = bpy.data.curves.new("q", "CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth = thickness
-    curve.bevel_resolution = 24
-    curve.resolution_u = 48
-    spline = curve.splines.new("BEZIER")
-    spline.bezier_points.add(len(points) - 1)
-    for bp, (co, left, right) in zip(spline.bezier_points, points):
-        bp.co = (co[0], 0, co[1])
-        bp.handle_left = (left[0], 0, left[1])
-        bp.handle_right = (right[0], 0, right[1])
-    hook = bpy.data.objects.new("q", curve)
-    hook.data.materials.append(violet)
-    bpy.context.scene.collection.objects.link(hook)
-
-    parts = [hook]
-    for co, _, _ in (points[0], points[-1]):
-        parts.append(sphere((co[0], 0, co[1]), thickness, violet))
-    parts.append(sphere((0, 0, -1.12), 0.32, violet))
-
-    pivot = bpy.data.objects.new("pivot", None)
-    bpy.context.scene.collection.objects.link(pivot)
-    for part in parts:
-        part.parent = pivot
-    pivot.rotation_euler = (0, math.radians(7), math.radians(-20))
-
-    camera((0, -9.2, 0.5), (0, 0, 0.02), 105)
-    area((-3, -4, 3), "fff1e6", 160, 3)
-    area((3.5, 1.5, 1.0), "ff6a1f", 420, 1.6)  # contour orange
-    area((-3.5, 2.0, -0.5), "ffb02e", 240, 1.6)  # contour ambre
-    area((0.5, -2.5, -2.8), "e5414c", 70, 2.5)  # rebond rouge
-    render("question")
-
-
 def box(layer):
     reset()
     card = material("carton", "121216", 0.55, grain=0.5)
@@ -306,10 +259,8 @@ def box(layer):
     render(layer)
 
 
-for name in args[2:] or ["question", "box", "lid", "pot", "pot-lid"]:
-    if name == "question":
-        question_mark()
-    elif name.startswith("pot"):
+for name in args[2:] or ["box", "lid", "pot", "pot-lid"]:
+    if name.startswith("pot"):
         pot(name)
     else:
         box(name)

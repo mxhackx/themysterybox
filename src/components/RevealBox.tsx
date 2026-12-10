@@ -69,7 +69,9 @@ export function RevealBox({ clue, children }: { clue: string | null; children: R
             <p className="mt-2 font-display text-xl leading-snug">« {clue} »</p>
           </div>
         ) : (
-          <img src="/3d/question.webp" alt="" width={900} height={900} className="absolute top-0 left-1/4 w-1/2 animate-clue" />
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 animate-clue text-center font-display text-[9rem] leading-none text-cream">
+            ?
+          </span>
         )}
       </div>
 

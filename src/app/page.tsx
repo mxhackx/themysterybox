@@ -91,9 +91,9 @@ function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
               <img src="/3d/lid.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-x-[6%] -translate-y-[18%] -rotate-12" />
             </div>
           </div>
-          <div className="absolute top-24 -right-8 size-64 rotate-12 xl:right-8 xl:size-80">
-            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-full animate-float [animation-delay:-3s]" />
-          </div>
+          <span className="absolute top-20 right-4 font-display text-[15rem] leading-none text-cream xl:right-16 xl:text-[20rem]">
+            ?
+          </span>
         </div>
 
         <div className="relative flex flex-col items-center gap-10 px-5 py-12 text-center md:px-12 md:py-16">
@@ -111,7 +111,11 @@ function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
                       clue ? clueInfo[i + 1].color : "border-2 border-dashed border-cream/30 bg-night/40"
                     }`}
                   >
-                    {!clue && <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-14 shrink-0" />}
+                    {!clue && (
+                      <span aria-hidden="true" className="w-12 shrink-0 text-center font-display text-5xl leading-none">
+                        ?
+                      </span>
+                    )}
                     <div className={clue ? "pl-2" : ""}>
                       <h3 className="font-display text-base">Indice {i + 2}</h3>
                       <p className="text-sm font-bold">{clue ? `«\u00a0${clue}\u00a0»` : clueInfo[i + 1].locked}</p>
