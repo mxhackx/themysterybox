@@ -218,7 +218,7 @@ def render(name):
 
 def question_mark():
     reset()
-    violet = material("violet", "7c3aed", 0.22, coat=0.6)
+    violet = material("creme", "f1dcc0", 0.28, coat=0.5)  # version terracotta
     thickness = 0.27
 
     # Crochet du « ? », dans le plan face à la caméra : (x, z) et poignées.

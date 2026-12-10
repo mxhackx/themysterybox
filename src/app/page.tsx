@@ -81,10 +81,11 @@ function Glow() {
 function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
   return (
     <section className={`${section} pt-16 pb-3`}>
-      <div className="relative overflow-hidden rounded-[36px] bg-linear-to-b from-panel via-wine to-crimson">
+      <div className="relative overflow-hidden rounded-[36px] bg-clay">
+        <div aria-hidden="true" className="motif absolute inset-0" />
         {/* Objets flottants, sur les côtés quand il y a la place. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
-          <div className="absolute top-16 -left-16 size-80 -rotate-12 xl:left-0 xl:size-96">
+          <div className="absolute top-16 -left-16 size-72 -rotate-12 xl:-left-6 xl:size-80">
             <div className="relative size-full animate-float">
               <img src="/3d/box.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full" />
               <img src="/3d/lid.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-x-[6%] -translate-y-[18%] -rotate-12" />
@@ -167,7 +168,7 @@ export default async function Home() {
           header={<Header hasWeek={Boolean(week)} account={account} />}
           slides={[
             {
-              tone: "bg-panel",
+              tone: "motif bg-clay",
               background: <Glow />,
               content: (
                 <div className="grid w-full grid-cols-1 items-center gap-2 p-3 sm:p-5 md:grid-cols-2">
@@ -190,7 +191,7 @@ export default async function Home() {
               ),
             },
             {
-              tone: "bg-panel",
+              tone: "motif bg-clay",
               content: (
                 <div className="grid w-full items-center gap-6 px-5 pb-5 md:grid-cols-2 md:px-8 md:pb-0">
                   <div className="flex flex-col items-center gap-5 self-center py-10 text-center">
@@ -214,8 +215,8 @@ export default async function Home() {
         {/* Grande photo : le texte est posé en bas, pour laisser le visage dégagé. */}
         <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
           <div className="relative flex min-h-[42rem] items-end justify-center overflow-hidden rounded-[36px] md:min-h-[max(42rem,88svh)]">
-            <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_12%]" />
-            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-night via-night/65 via-40% to-night/10 to-75%" />
+            <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_12%] sepia-[0.5]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-garnet via-garnet/70 via-40% to-clay/20 to-75%" />
 
             <div className="relative flex max-w-3xl flex-col items-center gap-4 px-5 pb-10 text-center md:pb-14">
               <p className={`${eyebrow} text-amber`}>La cheffe</p>
@@ -238,7 +239,7 @@ export default async function Home() {
       </main>
 
       <footer className={`${section} pb-5`}>
-        <div className="flex flex-col items-center justify-between gap-2 rounded-[28px] bg-panel px-7 py-4 text-sm font-bold sm:flex-row sm:rounded-full">
+        <div className="flex flex-col items-center justify-between gap-2 rounded-[28px] bg-dusk px-7 py-4 text-sm font-bold sm:flex-row sm:rounded-full">
           <Link href="/compte" className="inline-flex min-h-11 items-center underline underline-offset-4">
             Mon compte
           </Link>
