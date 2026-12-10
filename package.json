@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db.mjs migrate",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/db.mjs seed",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },

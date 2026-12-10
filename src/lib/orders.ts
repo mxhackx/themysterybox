@@ -1,0 +1,276 @@
+import { randomInt } from "node:crypto";
+import type { Pool, PoolClient } from "pg";
+import { conflicts } from "./allergies";
+import type { OrderInput } from "./order-input";
+
+export const HOLD_MINUTES = 10;
+/** Commandes en attente tolérées par adresse IP (les réseaux mobiles la partagent). */
+const MAX_PENDING_PER_IP = 10;
+
+/** Une place est prise si la commande est payée, ou en attente et non expirée. `$n` = maintenant. */
+const holdsPlace = (n: number) =>
+  `(statut in ('paye', 'livre') or (statut = 'en_attente' and expire_a > $${n}))`;
+
+export type SlotAvailability = { id: number; time: string; remaining: number };
+
+export type OpenWeek = {
+  id: number;
+  deliveryDate: string;
+  closesAt: Date;
+  price: number;
+  allergens: string[];
+  /** `null` : indice pas encore publié. */
+  clues: (string | null)[];
+  remaining: number;
+  slots: SlotAvailability[];
+};
+
+export async function getOpenWeek(db: Pool, now: Date): Promise<OpenWeek | null> {
+  // Indice 2 le jeudi à 12h, indice 3 le samedi à 12h (heure du Bénin).
+  const { rows } = await db.query(
+    `select id, date_livraison::text as day, cloture_a, capacite_totale, prix, allergenes,
+       nullif(indice_1, '') as c1,
+       case when $1 >= (date_livraison - 4 + time '12:00') at time zone 'Africa/Porto-Novo'
+            then nullif(indice_2, '') end as c2,
+       case when $1 >= (date_livraison - 2 + time '12:00') at time zone 'Africa/Porto-Novo'
+            then nullif(indice_3, '') end as c3
+     from weeks where cloture_a > $1 order by cloture_a limit 1`,
+    [now],
+  );
+  const week = rows[0];
+  if (!week) return null;
+
+  const slots = await db.query(
+    `select s.id, to_char(s.heure, 'HH24"h"MI') as time, s.capacite,
+       count(o.id)::int as taken
+     from slots s left join orders o on o.slot_id = s.id and ${holdsPlace(2)}
+     where s.week_id = $1 group by s.id order by s.heure`,
+    [week.id, now],
+  );
+  const taken = slots.rows.reduce((sum, s) => sum + s.taken, 0);
+  const remaining = Math.max(0, week.capacite_totale - taken);
+
+  return {
+    id: week.id,
+    deliveryDate: week.day,
+    closesAt: week.cloture_a,
+    price: week.prix,
+    allergens: week.allergenes,
+    clues: [week.c1, week.c2, week.c3],
+    remaining,
+    slots: slots.rows.map((s) => ({
+      id: s.id,
+      time: s.time,
+      remaining: Math.max(0, Math.min(s.capacite - s.taken, remaining)),
+    })),
+  };
+}
+
+async function transaction<T>(db: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const result = await work(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** À appeler après avoir verrouillé la ligne de la semaine. */
+async function placeLeft(client: PoolClient, weekId: number, slotId: number, now: Date) {
+  const { rows } = await client.query(
+    `select
+       w.capacite_totale > (select count(*) from orders where week_id = w.id and ${holdsPlace(3)}) as week,
+       s.capacite > (select count(*) from orders where slot_id = s.id and ${holdsPlace(3)}) as slot
+     from weeks w join slots s on s.week_id = w.id
+     where w.id = $1 and s.id = $2`,
+    [weekId, slotId, now],
+  );
+  return rows[0] as { week: boolean; slot: boolean } | undefined;
+}
+
+export type ReservationError =
+  | "closed"
+  | "allergy"
+  | "sold_out"
+  | "slot_full"
+  | "pending"
+  | "too_many";
+
+export type Reservation =
+  | { ok: true; orderId: string; amount: number }
+  | { ok: false; error: ReservationError };
+
+export async function createReservation(
+  db: Pool,
+  input: OrderInput,
+  context: { now: Date; ipHash: string; provider: string },
+): Promise<Reservation> {
+  const { now, ipHash, provider } = context;
+
+  return transaction(db, async (client): Promise<Reservation> => {
+    const refuse = (error: ReservationError) => ({ ok: false, error }) as const;
+
+    // Le verrou met les réservations d'une même semaine à la file : pas de survente.
+    const { rows } = await client.query(
+      "select prix, allergenes, cloture_a from weeks where id = $1 for update",
+      [input.weekId],
+    );
+    const week = rows[0];
+    if (!week || week.cloture_a <= now) return refuse("closed");
+    if (conflicts(input.allergies, input.otherAllergy, week.allergenes).length > 0) {
+      return refuse("allergy");
+    }
+
+    const pending = await client.query(
+      `select
+         count(*) filter (where c.telephone = $1)::int as phone,
+         count(*) filter (where o.ip_hash = $2)::int as ip
+       from orders o join customers c on c.id = o.customer_id
+       where o.statut = 'en_attente' and o.expire_a > $3`,
+      [input.phone, ipHash, now],
+    );
+    if (pending.rows[0].phone > 0) return refuse("pending");
+    if (pending.rows[0].ip >= MAX_PENDING_PER_IP) return refuse("too_many");
+
+    const left = await placeLeft(client, input.weekId, input.slotId, now);
+    if (!left) return refuse("slot_full");
+    if (!left.week) return refuse("sold_out");
+    if (!left.slot) return refuse("slot_full");
+
+    const customer = await client.query(
+      "insert into customers (prenom, nom, email, telephone) values ($1, $2, $3, $4) returning id",
+      [input.firstName, input.lastName, input.email, input.phone],
+    );
+    const order = await client.query(
+      `insert into orders (week_id, slot_id, customer_id, allergies, allergie_autre, adresse,
+         latitude, longitude, numero_paiement, operateur, montant, ip_hash, expire_a, cree_le)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       returning id`,
+      [
+        input.weekId,
+        input.slotId,
+        customer.rows[0].id,
+        input.allergies,
+        input.otherAllergy,
+        input.address,
+        input.position?.latitude ?? null,
+        input.position?.longitude ?? null,
+        input.payPhone ?? input.phone,
+        input.operator,
+        week.prix,
+        ipHash,
+        new Date(now.getTime() + HOLD_MINUTES * 60_000),
+        now,
+      ],
+    );
+    const orderId: string = order.rows[0].id;
+    await client.query(
+      "insert into payments (order_id, prestataire, reference) values ($1, $2, $3)",
+      [orderId, provider, orderId],
+    );
+    return { ok: true, orderId, amount: week.prix };
+  });
+}
+
+export type PaymentResult = {
+  provider: string;
+  reference: string;
+  success: boolean;
+  amount: number;
+  payload: unknown;
+};
+
+export type PaymentOutcome = "confirmed" | "failed" | "to_refund" | "duplicate" | "unknown";
+
+/** Seul point qui confirme une commande. Un même webhook reçu deux fois ne change rien. */
+export async function recordPaymentResult(
+  db: Pool,
+  result: PaymentResult,
+  now: Date,
+): Promise<PaymentOutcome> {
+  return transaction(db, async (client): Promise<PaymentOutcome> => {
+    const found = await client.query(
+      `select p.id, o.week_id from payments p join orders o on o.id = p.order_id
+       where p.prestataire = $1 and p.reference = $2`,
+      [result.provider, result.reference],
+    );
+    if (!found.rows[0]) return "unknown";
+    const { id: paymentId, week_id: weekId } = found.rows[0];
+
+    // Même ordre de verrouillage que la réservation : la semaine d'abord.
+    const week = await client.query("select cloture_a from weeks where id = $1 for update", [weekId]);
+    const { rows } = await client.query(
+      `select p.statut as payment, o.id as order_id, o.statut, o.slot_id, o.montant, o.expire_a
+       from payments p join orders o on o.id = p.order_id where p.id = $1`,
+      [paymentId],
+    );
+    const row = rows[0];
+    if (row.payment === "reussi" || (row.payment === "echoue" && !result.success)) {
+      return "duplicate";
+    }
+
+    await client.query("update payments set statut = $2, payload_webhook = $3 where id = $1", [
+      paymentId,
+      result.success ? "reussi" : "echoue",
+      JSON.stringify(result.payload),
+    ]);
+
+    if (!result.success) {
+      await client.query(
+        "update orders set statut = 'echoue' where id = $1 and statut = 'en_attente'",
+        [row.order_id],
+      );
+      return "failed";
+    }
+
+    // Confirmation tardive : on n'accepte que s'il reste de la place et avant la clôture.
+    let accepted = result.amount === row.montant;
+    if (accepted && !(row.statut === "en_attente" && row.expire_a > now)) {
+      const left = await placeLeft(client, weekId, row.slot_id, now);
+      accepted = week.rows[0].cloture_a > now && Boolean(left?.week && left.slot);
+    }
+
+    if (!accepted) {
+      await client.query("update orders set statut = 'annule' where id = $1", [row.order_id]);
+      return "to_refund";
+    }
+    await client.query(
+      "update orders set statut = 'paye', paye_le = $2, code_livraison = $3 where id = $1",
+      [row.order_id, now, String(randomInt(10_000)).padStart(4, "0")],
+    );
+    return "confirmed";
+  });
+}
+
+export type OrderStatus =
+  | { status: "pending" | "failed" | "expired" | "refund" | "unknown" }
+  | { status: "paid"; time: string; deliveryDate: string; code: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getOrderStatus(db: Pool, orderId: string, now: Date): Promise<OrderStatus> {
+  if (!UUID.test(orderId)) return { status: "unknown" };
+  const { rows } = await db.query(
+    `select o.statut, o.expire_a, o.code_livraison, to_char(s.heure, 'HH24"h"MI') as time,
+       w.date_livraison::text as day, p.statut as payment
+     from orders o join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
+       join payments p on p.order_id = o.id
+     where o.id = $1`,
+    [orderId],
+  );
+  const order = rows[0];
+  if (!order) return { status: "unknown" };
+
+  if (order.statut === "paye" || order.statut === "livre") {
+    return { status: "paid", time: order.time, deliveryDate: order.day, code: order.code_livraison };
+  }
+  if (order.statut === "echoue") return { status: "failed" };
+  if (order.statut === "annule") return { status: order.payment === "reussi" ? "refund" : "failed" };
+  return { status: order.expire_a > now ? "pending" : "expired" };
+}
