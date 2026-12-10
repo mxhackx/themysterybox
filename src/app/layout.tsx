@@ -20,13 +20,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children, modal }: LayoutProps<"/">) {
   // Rendu à chaque requête : le nonce de la CSP ne peut pas être pré-généré.
   await connection();
 
   return (
     <html lang="fr" className={`${manrope.variable} ${gasoek.variable} antialiased`}>
-      <body className="flex min-h-dvh flex-col font-sans">{children}</body>
+      <body className="flex min-h-dvh flex-col font-sans">
+        {children}
+        {modal}
+      </body>
     </html>
   );
 }

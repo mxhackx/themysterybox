@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { RevealBox } from "@/components/RevealBox";
 import { formatDay, formatPrice } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
 import { checkOrder, simulatePayment } from "./actions";
@@ -48,34 +48,36 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
     };
   }, [orderId]);
 
-  const shell = "flex flex-1 flex-col justify-between gap-6 px-6 pt-8 pb-6";
+  const shell = "flex min-h-0 flex-1 flex-col justify-between gap-6 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-6";
   const heading = "font-display text-[28px] leading-tight";
 
   if (order.status === "paid") {
     return (
-      <main className={shell}>
-        <div className="flex flex-col gap-5">
+      <div className={shell}>
+        <div className="flex flex-col gap-4">
           <h1 className={heading}>C’est réservé.</h1>
-          <div className="rounded-2xl bg-cream p-6 text-center text-night">
-            <p className="text-[13px] font-extrabold">
-              Ton ticket · {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
-            </p>
-            <p className="mt-4 text-xs">Code à donner au livreur</p>
-            <p className="text-5xl font-extrabold tracking-[0.2em]">{order.code}</p>
-          </div>
-          <p className={hint}>Fais une capture de cet écran pour garder ton code.</p>
+          <RevealBox clue={order.clue}>
+            <div className="w-full animate-appear rounded-2xl bg-cream p-5 text-center text-night">
+              <p className="text-[13px] font-extrabold">
+                Ton ticket · {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
+              </p>
+              <p className="mt-3 text-xs">Code à donner au livreur</p>
+              <p className="text-5xl font-extrabold tracking-[0.2em]">{order.code}</p>
+            </div>
+          </RevealBox>
+          <p className={hint}>Fais une capture de cet écran pour garder ton code et ton indice.</p>
         </div>
-        <Link href="/" onClick={onDone} className={`${primaryButton} flex items-center justify-center`}>
+        <button type="button" onClick={onDone} className={`${primaryButton} shrink-0`}>
           Revenir à l’accueil
-        </Link>
-      </main>
+        </button>
+      </div>
     );
   }
 
   if (order.status !== "pending") {
     const ended = ENDED[order.status];
     return (
-      <main className={shell}>
+      <div className={shell}>
         <div className="flex flex-col gap-5">
           <h1 className={heading}>{ended.title}</h1>
           <p role="alert" className="border-l-4 border-red bg-panel px-4 py-3 leading-relaxed">
@@ -85,12 +87,12 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
         <button type="button" onClick={onRetry} className={primaryButton}>
           Réessayer
         </button>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className={shell}>
+    <div className={shell}>
       <div className="flex flex-col gap-4" aria-live="polite">
         <h1 className={heading}>Valide le paiement</h1>
         <p className="leading-relaxed text-ash">
@@ -118,6 +120,6 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
       <button type="button" disabled className={primaryButton}>
         En attente…
       </button>
-    </main>
+    </div>
   );
 }

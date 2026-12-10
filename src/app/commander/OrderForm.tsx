@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { conflicts } from "@/lib/allergies";
 import { formatPrice } from "@/lib/format";
@@ -8,9 +7,11 @@ import { fieldErrors, OPERATORS } from "@/lib/order-input";
 import type { SlotAvailability } from "@/lib/orders";
 import { placeOrder, type PlaceOrderResult } from "./actions";
 import { AllergyStep } from "./AllergyStep";
+import { useClose } from "./close";
 import { DetailsStep } from "./DetailsStep";
 import { emptyState, loadState, saveState, type FormData, type FormState } from "./form-state";
 import { PaymentStatus } from "./PaymentStatus";
+import { CloseButton } from "./Shells";
 import { SlotStep } from "./SlotStep";
 import { primaryButton } from "./ui";
 
@@ -36,16 +37,24 @@ const FAILURES: Record<Failure, string> = {
 
 const TITLES = { 1: "Une allergie ?", 2: "Quelle heure ?", 3: "Infos et paiement" };
 
+const SECTIONS = {
+  phone: [[1], [2], [3]],
+  desktop: [[1, 2], [3]],
+} as const;
+
 const subscribe = () => () => {};
+
+const DESKTOP = "(min-width: 768px)";
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia(DESKTOP);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 /** Le formulaire lit sessionStorage : on ne l'affiche qu'une fois dans le navigateur. */
 export function OrderForm(props: Props) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
-  return (
-    <div className="mx-auto flex h-dvh w-full max-w-[460px] flex-col bg-radial-[at_50%_112%] from-wine via-dusk via-45% to-night to-75%">
-      {ready ? <Form {...props} /> : <p className="m-auto text-ash">Chargement…</p>}
-    </div>
-  );
+  return ready ? <Form {...props} /> : <p className="m-auto text-ash">Chargement…</p>;
 }
 
 function Form({ week, closed, simulation }: Props) {
@@ -54,6 +63,12 @@ function Form({ week, closed, simulation }: Props) {
   const [failure, setFailure] = useState("");
   const [sending, startSending] = useTransition();
   const { step, data, orderId } = state;
+  const close = useClose();
+  const desktop = useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
 
   useEffect(() => saveState(state), [state]);
 
@@ -71,7 +86,10 @@ function Form({ week, closed, simulation }: Props) {
         price={week?.price ?? null}
         simulation={simulation}
         onRetry={() => setState((s) => ({ ...s, orderId: null }))}
-        onDone={() => saveState(emptyState)}
+        onDone={() => {
+          saveState(emptyState);
+          close();
+        }}
       />
     );
   }
@@ -81,9 +99,9 @@ function Form({ week, closed, simulation }: Props) {
       <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
         <h1 className="font-display text-3xl">{closed?.title}</h1>
         <p className="leading-relaxed text-ash">{closed?.text}</p>
-        <Link href="/" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+        <CloseButton className="min-h-11 font-bold underline underline-offset-4">
           Revenir à l’accueil
-        </Link>
+        </CloseButton>
       </main>
     );
   }
@@ -99,19 +117,20 @@ function Form({ week, closed, simulation }: Props) {
   // On ne reste jamais sur une étape dont les précédentes ne sont plus valides.
   const current = allergyBlock || allergyMissing ? 1 : !slot && step === 3 ? 2 : step;
 
+  // Sur ordinateur, allergies et horaire tiennent sur la même étape.
+  const pages: readonly (readonly FormState["step"][])[] = desktop ? SECTIONS.desktop : SECTIONS.phone;
+  const page = pages.findIndex((sections) => sections.includes(current));
+  const sections = pages[page];
+
+  const allergyReason = allergyBlock ? "Commande impossible" : allergyMissing;
   const blocked =
-    current === 1
-      ? allergyBlock
-        ? "Commande impossible"
-        : allergyMissing
-      : current === 2 && !slot
-        ? "Choisis une heure"
-        : "";
+    (sections.includes(1) && allergyReason) ||
+    (sections.includes(2) && !slot ? "Choisis une heure" : "");
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (blocked || sending) return;
-    if (current !== 3) return goTo(current === 1 ? 2 : 3);
+    if (current !== 3) return goTo(pages[page + 1][0]);
 
     const errors = fieldErrors(data);
     const firstWrong = Object.entries(errors).find(([, message]) => message)?.[0];
@@ -146,31 +165,36 @@ function Form({ week, closed, simulation }: Props) {
   return (
     <>
       <div className="flex items-center justify-between px-6 pt-2 text-sm font-extrabold">
-        <Link href="/" className="inline-flex min-h-11 items-center">
-          Fermer
-        </Link>
-        <span>{current} sur 3</span>
+        <CloseButton className="min-h-11">Fermer</CloseButton>
+        <span>
+          {page + 1} sur {pages.length}
+        </span>
       </div>
       <nav aria-label="Étapes" className="flex gap-1.5 px-6">
-        {([1, 2, 3] as const).map((n) => (
+        {pages.map((group, i) => (
           <button
-            key={n}
+            key={group[0]}
             type="button"
-            disabled={n >= current}
-            aria-current={n === current ? "step" : undefined}
-            aria-label={`Étape ${n} sur 3 : ${TITLES[n]}`}
-            onClick={() => goTo(n)}
+            disabled={i >= page}
+            aria-current={i === page ? "step" : undefined}
+            aria-label={`Étape ${i + 1} sur ${pages.length} : ${group.map((n) => TITLES[n]).join(" ")}`}
+            onClick={() => goTo(group[0])}
             className="flex h-11 flex-1 items-center enabled:cursor-pointer"
           >
-            <span className={`h-1 w-full rounded-full ${n <= current ? "bg-crimson" : "bg-cream/20"}`} />
+            <span className={`h-1 w-full rounded-full ${i <= page ? "bg-crimson" : "bg-cream/20"}`} />
           </button>
         ))}
       </nav>
 
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-        <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pt-6 pb-2">
-          <h1 className="mb-1 font-display text-[28px] leading-tight">{TITLES[current]}</h1>
-          {current === 1 && (
+        {/* `key` : chaque étape repart du haut. */}
+        <div key={page} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto px-6 pt-6 pb-2">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <h1 className="font-display text-[28px] leading-tight">{TITLES[sections[0]]}</h1>
+            {/* eslint-disable-next-line @next/next/no-img-element -- voir MysteryBox */}
+            <img src="/3d/question.webp" alt="" width={900} height={900} className="-my-4 -mr-4 w-24 shrink-0 animate-float" />
+          </div>
+          {sections.includes(1) && (
             <AllergyStep
               selected={data.allergies}
               other={data.otherAllergy}
@@ -178,7 +202,10 @@ function Form({ week, closed, simulation }: Props) {
               onChange={patch}
             />
           )}
-          {current === 2 && (
+          {sections.length > 1 && (
+            <h2 className="mt-4 font-display text-[28px] leading-tight">{TITLES[2]}</h2>
+          )}
+          {sections.includes(2) && (
             <SlotStep day={week.day} slots={week.slots} selected={data.slotId} onSelect={(slotId) => patch({ slotId })} />
           )}
           {current === 3 && (
@@ -190,7 +217,7 @@ function Form({ week, closed, simulation }: Props) {
               <DetailsStep details={data} showAll={attempted} onChange={patch} />
             </>
           )}
-        </main>
+        </div>
         <div className="px-6 pt-2.5 pb-5">
           {failure && (
             <p role="alert" className="mb-3 border-l-4 border-red bg-panel px-4 py-3 text-sm leading-relaxed">
