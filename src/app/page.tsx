@@ -193,10 +193,10 @@ export default async function Home() {
             {
               tone: "motif bg-clay",
               content: (
-                <div className="grid w-full items-center gap-4 px-5 py-8 md:grid-cols-[1.7fr_1fr] md:px-12 md:py-6">
-                  <div className="flex min-w-0 flex-col items-center gap-6 text-center md:items-start md:text-left">
-                    <h2 className={`${eyebrow} text-amber`}>Le principe</h2>
-                    <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] xl:text-4xl xl:leading-snug">
+                <div className="grid w-full items-center gap-4 px-7 py-10 md:grid-cols-[1.7fr_1fr] md:px-14 md:py-8 xl:px-20 2xl:px-28 2xl:py-20">
+                  <div className="flex min-w-0 flex-col items-center gap-6 text-center md:text-left">
+                    <h2 className={`${eyebrow} text-amber md:self-start`}>Le principe</h2>
+                    <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] 2xl:text-4xl 2xl:leading-snug">
                       Chaque semaine, une cheffe de {box.city} prépare un seul plat,{" "}
                       <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
                       lundi 12h30. Des indices te mettent sur la piste. Le soir, entre 18h et 20h, elle arrive
@@ -205,13 +205,12 @@ export default async function Home() {
                     </p>
                     <OrderLink>Réserve ta box</OrderLink>
                   </div>
-                  <img
-                    src="/3d/question.webp"
-                    alt=""
-                    width={900}
-                    height={900}
-                    className="order-first mx-auto size-40 rotate-12 animate-float md:order-none md:size-full md:max-w-md"
-                  />
+                  <span
+                    aria-hidden="true"
+                    className="order-first text-center font-display text-[9rem] leading-none text-cream md:order-none md:text-[16rem] xl:text-[24rem]"
+                  >
+                    ?
+                  </span>
                 </div>
               ),
             },
