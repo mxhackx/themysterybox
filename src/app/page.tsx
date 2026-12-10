@@ -18,9 +18,9 @@ const monday = [
 
 // Indice 2 : réservé aux commandes payées. Indice 3 : publié le samedi.
 const clueInfo = [
-  { badge: "Publié", when: "Disponible", price: "Gratuit", color: "bg-flame text-night" },
-  { badge: "Après paiement", when: "Après ta commande", price: "Avec ta box", color: "" },
-  { badge: "Samedi", when: "Samedi à 12h", price: "Gratuit", color: "bg-amber text-night" },
+  { locked: "Il arrive bientôt.", color: "bg-flame text-night" },
+  { locked: "Il s’ouvre quand ta commande est payée.", color: "" },
+  { locked: "Rendez-vous samedi à 12h.", color: "bg-amber text-night" },
 ];
 
 const title = "font-display text-3xl leading-tight sm:text-[2.6rem]";
@@ -66,67 +66,44 @@ function Glow() {
   );
 }
 
-type CardProps = {
-  badge: string;
-  name: string;
-  when: string;
-  price: string;
-  tone: string;
-  children: React.ReactNode;
-};
-
-function WeekCard({ badge, name, when, price, tone, children }: CardProps) {
-  return (
-    <li className="flex flex-col gap-1 text-center">
-      <div className={`relative mb-3.5 flex aspect-square items-center justify-center overflow-hidden rounded-[20px] ${tone}`}>
-        <span className="absolute top-3 left-3 z-10 rounded-full bg-cream px-3 py-1 text-[11px] font-extrabold text-night uppercase">
-          {badge}
-        </span>
-        {children}
-      </div>
-      <h3 className="font-display text-lg">{name}</h3>
-      <p className="text-xs font-bold text-ash uppercase">{when}</p>
-      <p className="text-sm font-extrabold">{price}</p>
-    </li>
-  );
-}
-
 function ThisWeek({ clues }: { clues: (string | null)[] }) {
   return (
     <section id="semaine" aria-labelledby="semaine-titre" className={`${section} pt-16`}>
-      <h2 id="semaine-titre" className={`${title} text-center`}>
-        Cette semaine
-      </h2>
-      <ul className="mt-8 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-        <WeekCard badge="Nouveau" name="La box mystère" when="Un plat, chaud, chez toi" price={formatPrice(box.priceXof)} tone="bg-panel">
-          <div className="relative size-full">
-            <img src="/3d/box.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-y-[7%] scale-[1.15]" />
-            <img src="/3d/lid.webp" alt="La box fermée" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-y-[7%] scale-[1.15]" />
-          </div>
-          <Link href="/commander" className="absolute inset-x-0 bottom-0 z-10 bg-crimson p-4 text-sm font-extrabold uppercase hover:bg-garnet">
-            Réserve ta box
-          </Link>
-        </WeekCard>
-        {clues.map((clue, i) => {
-          const info = clueInfo[i];
-          return (
-            <WeekCard
+      <div className="flex flex-col gap-8 px-3 md:px-16 xl:px-28">
+        <div className="flex flex-col gap-4">
+          <p className={`${eyebrow} text-amber`}>Cette semaine</p>
+          <h2 id="semaine-titre" className={title}>
+            Trois indices, pas un de plus.
+          </h2>
+        </div>
+
+        {/* Un indice publié prend plus de place qu'un indice encore fermé. */}
+        <ol className="flex flex-col gap-4 lg:flex-row">
+          {clues.map((clue, i) => (
+            <li
               key={i}
-              badge={info.badge}
-              name={`Indice ${i + 1}`}
-              when={info.when}
-              price={info.price}
-              tone={clue ? info.color : "bg-panel"}
+              className={`flex min-h-60 flex-col justify-between gap-6 rounded-[28px] p-7 ${
+                clue ? `lg:flex-[2] ${clueInfo[i].color}` : "border-2 border-dashed border-cream/15 lg:flex-1"
+              }`}
             >
+              <h3 className="font-display text-lg">Indice {i + 1}</h3>
               {clue ? (
-                <p className="p-7 text-2xl leading-snug font-extrabold">« {clue} »</p>
+                <p className="text-2xl leading-snug font-extrabold lg:text-3xl">«&nbsp;{clue}&nbsp;»</p>
               ) : (
-                <img src="/3d/question.webp" alt="Indice pas encore dévoilé" width={900} height={900} loading="lazy" className="w-3/4 animate-float" />
+                <div className="flex flex-col items-start gap-3">
+                  <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="-ml-5 size-24 animate-float" />
+                  <p className="font-bold text-ash">{clueInfo[i].locked}</p>
+                </div>
               )}
-            </WeekCard>
-          );
-        })}
-      </ul>
+            </li>
+          ))}
+        </ol>
+
+        <div className="flex flex-col items-center gap-4 pt-2">
+          <OrderLink>Réserve ta box</OrderLink>
+          <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+        </div>
+      </div>
     </section>
   );
 }
