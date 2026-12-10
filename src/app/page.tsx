@@ -219,13 +219,15 @@ export default async function Home() {
       </div>
 
       <main>
-        {/* Grande photo : le texte est posé en bas, pour laisser le visage dégagé. */}
+        {/* La photo est un bandeau : entière en haut, le texte dessous pour laisser le visage dégagé. */}
         <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
-          <div className="relative flex min-h-[42rem] items-end justify-center overflow-hidden rounded-[36px] md:min-h-[max(42rem,88svh)]">
-            <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_12%] sepia-[0.5]" />
-            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-garnet via-garnet/70 via-40% to-clay/20 to-75%" />
+          <div className="flex flex-col items-center overflow-hidden rounded-[36px] bg-garnet">
+            <div className="relative h-80 w-full md:aspect-[1920/700] md:h-auto">
+              <img src="/chef.webp" alt="" width={1920} height={700} loading="lazy" className="absolute inset-0 size-full object-cover object-[45%_0%] sepia-[0.35]" />
+              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-garnet to-transparent" />
+            </div>
 
-            <div className="relative flex max-w-3xl flex-col items-center gap-4 px-5 pb-10 text-center md:pb-14">
+            <div className="relative -mt-6 flex max-w-3xl flex-col items-center gap-4 px-5 pb-10 text-center md:pb-14">
               <p className={`${eyebrow} text-amber`}>La cheffe</p>
               <h2 id="cheffe-titre" className="font-display text-[clamp(2.6rem,6vw,5.5rem)] leading-[1.05]">
                 {box.chef}
@@ -237,8 +239,6 @@ export default async function Home() {
               </p>
               <OrderLink>Réserve ta box</OrderLink>
             </div>
-
-            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="pointer-events-none absolute right-4 bottom-10 hidden size-56 rotate-12 animate-float lg:block xl:right-12 xl:size-72" />
           </div>
         </section>
 
