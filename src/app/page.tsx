@@ -11,9 +11,9 @@ import { getOpenWeek } from "@/lib/orders";
 import { nextCutoff } from "@/lib/schedule";
 
 const monday = [
-  { time: "12h30", text: "Les commandes ferment.", color: "text-amber" },
-  { time: "15h", text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame" },
-  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau.", color: "text-red" },
+  { time: "12h30", text: "Les commandes ferment.", color: "text-amber", dot: "bg-amber" },
+  { time: "15h", text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame", dot: "bg-flame" },
+  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau.", color: "text-red", dot: "bg-red" },
 ];
 
 // Indice 2 : réservé aux commandes payées. Indice 3 : publié le samedi.
@@ -216,17 +216,24 @@ export default async function Home() {
         {week && <ThisWeek clues={week.clues} />}
 
         <section id="lundi" aria-labelledby="lundi-titre" className={`${section} py-16`}>
-          <h2 id="lundi-titre" className={`${title} text-center`}>
-            Ton lundi
-          </h2>
-          <ol className="mt-8 grid gap-6 text-center md:grid-cols-3">
-            {monday.map((step) => (
-              <li key={step.time} className="rounded-[28px] bg-panel px-6 py-8">
-                <p className={`font-display text-4xl ${step.color}`}>{step.time}</p>
-                <p className="mt-3 leading-relaxed text-ash">{step.text}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="flex flex-col gap-10 px-3 md:px-16 xl:px-28">
+            <div className="flex flex-col gap-4">
+              <p className={`${eyebrow} text-amber`}>Ton lundi</p>
+              <h2 id="lundi-titre" className={title}>
+                De la commande à l’assiette.
+              </h2>
+            </div>
+            {/* Frise : verticale sur téléphone, horizontale au-delà. */}
+            <ol className="flex flex-col md:flex-row">
+              {monday.map((step) => (
+                <li key={step.time} className="relative border-l-2 border-cream/15 pb-9 pl-7 last:border-transparent last:pb-0 md:flex-1 md:border-t-2 md:border-l-0 md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:last:border-cream/15">
+                  <span aria-hidden="true" className={`absolute top-1 -left-[9px] size-4 rounded-full md:-top-[9px] md:left-0 ${step.dot}`} />
+                  <p className={`font-display text-4xl leading-none lg:text-5xl ${step.color}`}>{step.time}</p>
+                  <p className="mt-3 max-w-xs text-lg leading-relaxed text-ash">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
       </main>
 
