@@ -175,16 +175,16 @@
   /* Le couvercle tressaute sur l'ébullition. */
   @keyframes rattle {
     70% {
-      rotate: 8deg;
+      rotate: 6deg;
     }
     77% {
-      rotate: 11deg;
+      rotate: 8.5deg;
     }
     84% {
-      rotate: 7deg;
+      rotate: 5.5deg;
     }
     91% {
-      rotate: 9.5deg;
+      rotate: 7deg;
     }
   }
   @keyframes simmer {

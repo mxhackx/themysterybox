@@ -80,7 +80,7 @@ function Glow() {
 /** Dernier panneau : les indices de la semaine, puis le déroulé du lundi. */
 function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
   return (
-    <section className={`${section} pt-16 pb-3`}>
+    <section className={`${section} pt-16 pb-6 md:pb-10`}>
       <div className="relative overflow-hidden rounded-[36px] bg-clay">
         <div aria-hidden="true" className="motif absolute inset-0" />
         {/* Objets flottants, sur les côtés quand il y a la place. */}
@@ -244,20 +244,6 @@ export default async function Home() {
 
         <WeekPanel clues={week?.clues ?? null} />
       </main>
-
-      <footer className={`${section} pb-5`}>
-        <div className="flex flex-col items-center justify-between gap-2 rounded-[28px] bg-dusk px-7 py-4 text-sm font-bold sm:flex-row sm:rounded-full">
-          <Link href="/compte" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            Mon compte
-          </Link>
-          <p className="text-ash">
-            © {now.getFullYear()} {box.name} · {box.city}
-          </p>
-          <Link href="/commander" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            Commander
-          </Link>
-        </div>
-      </footer>
     </div>
   );
 }
