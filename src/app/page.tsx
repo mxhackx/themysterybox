@@ -226,6 +226,23 @@ export default async function Home() {
           </div>
         </section>
 
+        <section id="a-propos" aria-labelledby="a-propos-titre" className={`${section} pt-16`}>
+          <div className="grid items-center gap-8 md:grid-cols-[3fr_2fr]">
+            <div className="flex flex-col items-start gap-4 md:px-9">
+              <p className={`${eyebrow} text-amber`}>À propos</p>
+              <h2 id="a-propos-titre" className={title}>
+                C’est quoi, la box ?
+              </h2>
+              <p className="max-w-xl text-lg leading-relaxed text-ash">
+                Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi
+                12h30, la cheffe cuisine, et ta box arrive chaude chez toi entre 18h et 20h, à{" "}
+                {box.city}. Il y en a {box.weeklyStock}, pas une de plus.
+              </p>
+            </div>
+            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="mx-auto h-auto w-2/3 max-w-[20rem] animate-float md:w-full" />
+          </div>
+        </section>
+
         {week && <ThisWeek clues={week.clues} />}
 
         <section aria-label="À savoir" className={`${section} grid gap-6 pt-16 md:grid-cols-2`}>
