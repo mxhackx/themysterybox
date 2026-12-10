@@ -16,12 +16,12 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 80,
-          background: "#9c5436",
-          color: "#f4e6d2",
+          background: "#000000",
+          color: "#f2ecdd",
         }}
       >
         <div style={{ fontSize: 80 }}>{box.name}</div>
-        <div style={{ fontSize: 36, marginTop: 24, color: "#ffd199" }}>
+        <div style={{ fontSize: 36, marginTop: 24, color: "#ff6a1f" }}>
           {`Chaque lundi soir à ${box.city}`}
         </div>
       </div>

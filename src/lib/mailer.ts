@@ -28,10 +28,10 @@ const escape = (value: string) =>
 
 /* Les messageries ignorent les feuilles de style : tout est écrit en ligne. */
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="fr"><body style="margin:0;padding:32px 12px;background:#4e2a1d;font-family:Helvetica,Arial,sans-serif">
+  return `<!doctype html><html lang="fr"><body style="margin:0;padding:32px 12px;background:#000000;font-family:Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#f4e6d2;border-radius:24px;color:#3b1f15"><tr><td style="padding:32px">
-<p style="margin:0 0 20px;font-size:14px;font-weight:bold;color:#9c5436">${escape(box.name)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#f2ecdd;border-radius:24px;color:#141416"><tr><td style="padding:32px">
+<p style="margin:0 0 20px;font-size:14px;font-weight:bold;color:#be2a34">${escape(box.name)}</p>
 <h1 style="margin:0 0 16px;font-size:26px;line-height:1.2">${escape(title)}</h1>
 ${body}
 </td></tr></table></td></tr></table></body></html>`;
