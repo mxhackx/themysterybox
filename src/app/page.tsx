@@ -5,7 +5,6 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { Marmite } from "@/components/Marmite";
 import { OrderLink } from "@/components/OrderLink";
 import { box } from "@/config/box";
-import { ALLERGIES } from "@/lib/allergies";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getOpenWeek } from "@/lib/orders";
@@ -147,9 +146,6 @@ async function openWeek(now: Date) {
 export default async function Home() {
   const now = new Date();
   const week = await openWeek(now);
-  const allergens = week?.allergens
-    .map((id) => ALLERGIES.find((a) => a.id === id)?.label.toLowerCase() ?? id)
-    .join(", ");
 
   return (
     <div className="overflow-x-clip">
@@ -239,22 +235,6 @@ export default async function Home() {
         </section>
 
         {week && <ThisWeek clues={week.clues} />}
-
-        <section aria-label="À savoir" className={`${section} grid gap-6 pt-16 md:grid-cols-2`}>
-          <figure className="flex flex-col justify-center gap-4 rounded-[36px] bg-crimson px-7 py-12 text-center">
-            <blockquote className="font-display text-3xl leading-tight">
-              « Je ne te dis rien. Goûte d’abord. »
-            </blockquote>
-            <figcaption className="text-sm font-extrabold">La cheffe</figcaption>
-          </figure>
-          <div className="flex flex-col justify-center gap-4 rounded-[36px] bg-garnet px-7 py-12 text-center">
-            <p className={eyebrow}>Le menu est secret, pas les allergènes</p>
-            <p className="font-display text-3xl leading-tight first-letter:uppercase">
-              {week ? allergens || "Aucun déclaré" : "Indiqués avant paiement"}
-            </p>
-            {week && <p className="text-sm font-bold">Dans la box de cette semaine</p>}
-          </div>
-        </section>
 
         <section id="lundi" aria-labelledby="lundi-titre" className={`${section} py-16`}>
           <h2 id="lundi-titre" className={`${title} text-center`}>
