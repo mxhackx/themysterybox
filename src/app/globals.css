@@ -167,7 +167,7 @@
 
   /* Marmite de l'accueil. */
   --animate-rattle: rattle 2.6s ease-in-out infinite;
-  --animate-wisp: wisp 4s ease-in-out infinite;
+  --animate-plume: plume 7s linear infinite;
   --animate-simmer: simmer 1.8s ease-in-out infinite alternate;
 
   /* Le couvercle tressaute sur l'ébullition. */
@@ -191,17 +191,17 @@
       scale: 0.92;
     }
   }
-  @keyframes wisp {
+  @keyframes plume {
     0% {
       opacity: 0;
-      stroke-dashoffset: 65;
+      transform: translateY(14%) scale(0.75);
     }
-    25% {
-      opacity: 0.55;
+    30% {
+      opacity: 0.6;
     }
     100% {
       opacity: 0;
-      stroke-dashoffset: -100;
+      transform: translateY(-24%) scale(1.3);
     }
   }
 
