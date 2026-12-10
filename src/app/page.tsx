@@ -14,9 +14,9 @@ import { nextCutoff } from "@/lib/schedule";
 import { currentAccount } from "@/lib/session";
 
 const monday = [
-  { time: "12h30", text: "Les commandes ferment.", color: "text-amber", dot: "bg-amber" },
-  { time: "15h", text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame", dot: "bg-flame" },
-  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau.", color: "text-red", dot: "bg-red" },
+  { time: "12h30", text: "Les commandes ferment.", color: "text-amber" },
+  { time: "15h", text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame" },
+  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau.", color: "text-red" },
 ];
 
 // Indice 2 : réservé aux commandes payées. Indice 3 : publié le samedi.
@@ -78,42 +78,64 @@ function Glow() {
   );
 }
 
-function ThisWeek({ clues }: { clues: (string | null)[] }) {
+/** La semaine et le lundi dans un même cadre : les indices en haut, les horaires en bas. */
+function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
   return (
-    <section id="semaine" aria-labelledby="semaine-titre" className={`${section} pt-16`}>
-      <div className="flex flex-col gap-8 px-3 md:px-16 xl:px-28">
-        <div className="flex flex-col gap-4">
-          <p className={`${eyebrow} text-amber`}>Cette semaine</p>
-          <h2 id="semaine-titre" className={title}>
-            Trois indices, pas un de plus.
-          </h2>
-        </div>
+    <section className={`${section} py-16`}>
+      <div className="relative overflow-hidden rounded-[36px] bg-panel">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-1/3 -right-1/4 size-[45rem] bg-radial from-flame/25 to-transparent to-70%" />
 
-        {/* Un indice publié prend plus de place qu'un indice encore fermé. */}
-        <ol className="flex flex-col gap-4 lg:flex-row">
-          {clues.map((clue, i) => (
-            <li
-              key={i}
-              className={`flex min-h-60 flex-col justify-between gap-6 rounded-[28px] p-7 ${
-                clue ? `lg:flex-[2] ${clueInfo[i].color}` : "border-2 border-dashed border-cream/15 lg:flex-1"
-              }`}
-            >
-              <h3 className="font-display text-lg">Indice {i + 1}</h3>
-              {clue ? (
-                <p className="text-2xl leading-snug font-extrabold lg:text-3xl">«&nbsp;{clue}&nbsp;»</p>
-              ) : (
-                <div className="flex flex-col items-start gap-3">
-                  <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="-ml-5 size-24 animate-float" />
-                  <p className="font-bold text-ash">{clueInfo[i].locked}</p>
+        {clues && (
+          <div id="semaine" className="relative flex flex-col gap-8 border-b border-cream/10 px-7 py-10 md:px-16 md:py-14">
+            <div className="flex flex-col gap-4">
+              <h2 className={`${eyebrow} text-amber`}>Cette semaine · indice 1</h2>
+              <p className="max-w-4xl font-display text-[clamp(2rem,4.4vw,4.5rem)] leading-[1.12]">
+                «&nbsp;{clues[0] ?? clueInfo[0].locked}&nbsp;»
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <ul className="flex flex-col gap-3 sm:flex-row">
+                {clues.slice(1).map((clue, i) => (
+                  <li
+                    key={i}
+                    className={`flex max-w-sm items-center gap-3 rounded-3xl py-3 pr-5 pl-3 ${
+                      clue ? clueInfo[i + 1].color : "border-2 border-dashed border-cream/20"
+                    }`}
+                  >
+                    {!clue && <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-16 shrink-0 animate-float" />}
+                    <div className={clue ? "pl-2" : ""}>
+                      <h3 className="font-display text-base">Indice {i + 2}</h3>
+                      <p className={`text-sm font-bold ${clue ? "" : "text-ash"}`}>{clue ? `«\u00a0${clue}\u00a0»` : clueInfo[i + 1].locked}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex shrink-0 flex-col items-center gap-4">
+                <OrderLink>Réserve ta box</OrderLink>
+                <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div id="lundi" className="relative flex flex-col gap-6 px-7 py-10 md:px-16">
+          <h2 className={`${eyebrow} text-amber`}>Ton lundi</h2>
+          <ol className="flex flex-col gap-6 md:flex-row md:justify-between">
+            {monday.map((step, i) => (
+              <li key={step.time} className="flex items-start gap-6 md:flex-1 md:last:flex-none">
+                <div>
+                  <p className={`font-display text-4xl leading-none ${step.color}`}>{step.time}</p>
+                  <p className="mt-2 max-w-60 leading-relaxed text-ash">{step.text}</p>
                 </div>
-              )}
-            </li>
-          ))}
-        </ol>
-
-        <div className="flex flex-col items-center gap-4 pt-2">
-          <OrderLink>Réserve ta box</OrderLink>
-          <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+                {i < monday.length - 1 && (
+                  <span aria-hidden="true" className="mx-auto hidden pt-1 text-3xl text-cream/30 md:block">
+                    →
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
@@ -226,28 +248,7 @@ export default async function Home() {
           </div>
         </section>
 
-        {week && <ThisWeek clues={week.clues} />}
-
-        <section id="lundi" aria-labelledby="lundi-titre" className={`${section} py-16`}>
-          <div className="flex flex-col gap-10 px-3 md:px-16 xl:px-28">
-            <div className="flex flex-col gap-4">
-              <p className={`${eyebrow} text-amber`}>Ton lundi</p>
-              <h2 id="lundi-titre" className={title}>
-                De la commande à l’assiette.
-              </h2>
-            </div>
-            {/* Frise : verticale sur téléphone, horizontale au-delà. */}
-            <ol className="flex flex-col md:flex-row">
-              {monday.map((step) => (
-                <li key={step.time} className="relative border-l-2 border-cream/15 pb-9 pl-7 last:border-transparent last:pb-0 md:flex-1 md:border-t-2 md:border-l-0 md:pt-8 md:pr-8 md:pb-0 md:pl-0 md:last:border-cream/15">
-                  <span aria-hidden="true" className={`absolute top-1 -left-[9px] size-4 rounded-full md:-top-[9px] md:left-0 ${step.dot}`} />
-                  <p className={`font-display text-4xl leading-none lg:text-5xl ${step.color}`}>{step.time}</p>
-                  <p className="mt-3 max-w-xs text-lg leading-relaxed text-ash">{step.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <WeekPanel clues={week?.clues ?? null} />
       </main>
 
       <footer className={`${section} border-t border-hairline py-8 text-sm text-ash`}>
