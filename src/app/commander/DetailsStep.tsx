@@ -1,7 +1,15 @@
+/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
-import { fieldErrors, OPERATORS, type Details, type FieldName } from "@/lib/order-input";
+import { fieldErrors, OPERATORS, type Details, type FieldName, type Operator } from "@/lib/order-input";
 import { Field } from "./Field";
 import { hint } from "./ui";
+
+/* Logos des opérateurs, sur leur couleur de marque. */
+const LOGOS: Record<Operator, { src: string; tone: string }> = {
+  MTN: { src: "/operators/mtn.svg", tone: "bg-[#ffcb05]" },
+  Moov: { src: "/operators/moov.png", tone: "bg-[#0b2a5b]" },
+  Celtiis: { src: "/operators/celtiis.svg", tone: "bg-white" },
+};
 
 type Props = {
   details: Details;
@@ -63,9 +71,9 @@ export function DetailsStep({ details, known, showAll, onChange }: Props) {
             />
             <span
               aria-hidden="true"
-              className="flex size-17 items-center justify-center rounded-full border-[1.5px] border-line bg-panel text-[13px] font-extrabold text-muted peer-checked:border-[3px] peer-checked:border-flame peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flame"
+              className={`flex size-17 items-center justify-center overflow-hidden rounded-full peer-checked:ring-4 peer-checked:ring-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flame ${LOGOS[operator.id].tone}`}
             >
-              {operator.id}
+              <img src={LOGOS[operator.id].src} alt="" width={52} height={48} className="h-12 w-13 object-contain" />
             </span>
             <span className="text-xs font-bold">{operator.label}</span>
           </label>
