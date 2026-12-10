@@ -77,6 +77,17 @@ function Glow() {
   );
 }
 
+/** Deux moitiés identiques : en glissant d'une moitié, la boucle ne se voit pas. */
+function Marquee({ text, className }: { text: string; className: string }) {
+  return (
+    <div className={`flex w-max animate-marquee ${className}`}>
+      {[0, 1].map((half) => (
+        <span key={half}>{`${text} · `.repeat(3)}</span>
+      ))}
+    </div>
+  );
+}
+
 /** Dernier panneau : les indices de la semaine, puis le déroulé du lundi. */
 function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
   return (
@@ -223,19 +234,23 @@ export default async function Home() {
       </div>
 
       <main>
-        {/* La photo est un bandeau : entière en haut, le texte dessous pour laisser le visage dégagé. */}
+        {/* Le nom défile en géant derrière la photo (arrêté si le visiteur réduit les animations). */}
         <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
-          <div className="flex flex-col items-center overflow-hidden rounded-[36px] bg-garnet">
-            <div className="relative h-80 w-full md:aspect-[1920/700] md:h-auto">
-              <img src="/chef.webp" alt="" width={1920} height={700} loading="lazy" className="absolute inset-0 size-full object-cover object-[45%_0%] sepia-[0.35]" />
-              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-garnet to-transparent" />
+          <h2 id="cheffe-titre" className="sr-only">
+            La cheffe, {box.chef}
+          </h2>
+          <div className="flex flex-col items-center gap-8 overflow-hidden rounded-[36px] bg-garnet py-10 md:py-14">
+            <div className="relative flex w-full justify-center">
+              <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-center overflow-hidden font-display text-[clamp(4.5rem,14vw,13rem)] leading-[1.15] whitespace-nowrap uppercase">
+                <Marquee text="La cheffe" className="text-flame" />
+                <Marquee text={box.chef} className="text-cream [animation-direction:reverse]" />
+              </div>
+              <div className="relative aspect-[4/5] w-[52vw] md:w-96 overflow-hidden rounded-[28px] border-[3px] border-cream">
+                <img src="/chef.webp" alt="" width={1920} height={700} loading="lazy" className="absolute inset-0 size-full object-cover object-[43%_0%] sepia-[0.35]" />
+              </div>
             </div>
 
-            <div className="relative -mt-6 flex max-w-3xl flex-col items-center gap-4 px-5 pb-10 text-center md:pb-14">
-              <p className={`${eyebrow} text-amber`}>La cheffe</p>
-              <h2 id="cheffe-titre" className="font-display text-[clamp(2.6rem,6vw,5.5rem)] leading-[1.05]">
-                {box.chef}
-              </h2>
+            <div className="flex max-w-3xl flex-col items-center gap-5 px-5 text-center">
               <p className="max-w-2xl text-lg leading-relaxed font-medium text-balance">
                 Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi 12h30,
                 elle cuisine, et ta box arrive chaude entre 18h et 20h, à {box.city}. Il y en a{" "}

@@ -171,6 +171,14 @@
   --animate-plume: plume 7s linear infinite;
   --animate-boil: boil 1.6s ease-in-out infinite;
   --animate-simmer: simmer 1.8s ease-in-out infinite alternate;
+  --animate-marquee: marquee 40s linear infinite;
+
+  /* Nom géant derrière la photo de la cheffe. */
+  @keyframes marquee {
+    to {
+      translate: -50% 0;
+    }
+  }
 
   /* Le couvercle tressaute sur l'ébullition. */
   @keyframes rattle {
