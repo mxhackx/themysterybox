@@ -1,0 +1,109 @@
+import { readFile } from "node:fs/promises";
+import { Pool } from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { attachOrder, getSessionAccount, listOrders, requestLoginCode, savePhoto, verifyLoginCode } from "./accounts";
+import type { OrderInput } from "./order-input";
+import { createReservation, recordPaymentResult } from "./orders";
+
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)("comptes (Postgres)", () => {
+  const db = new Pool({ connectionString: url });
+  const now = new Date("2026-12-10T09:00:00Z");
+  const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+  const buyer = { email: "Ama@Exemple.com", firstName: "Ama", lastName: "Dossou", phone: "0197000001" };
+
+  beforeAll(async () => {
+    await db.query(await readFile(new URL("../../db/schema.sql", import.meta.url), "utf8"));
+  });
+  afterAll(() => db.end());
+
+  beforeEach(async () => {
+    await db.query("truncate accounts, sessions, login_codes, payments, orders, customers, slots, weeks restart identity cascade");
+    await db.query(
+      `insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix, indice_2)
+       values ('2026-12-14', 'secret', '2026-12-14T11:30:00Z', 50, 5000, 'deux')`,
+    );
+    await db.query("insert into slots (week_id, heure, capacite) values (1, '18:00', 50)");
+  });
+
+  async function order(n: number) {
+    const input: OrderInput = {
+      ...buyer,
+      weekId: 1,
+      slotId: 1,
+      allergies: ["aucune"],
+      otherAllergy: "",
+      operator: "MTN",
+      phone: `019700000${n}`,
+      payPhone: null,
+      address: "Fidjrossè",
+      position: null,
+    };
+    const result = await createReservation(db, input, { now, ipHash: `ip${n}`, provider: "test" });
+    if (!result.ok) throw new Error(result.error);
+    await recordPaymentResult(db, { provider: "test", reference: result.orderId, success: true, amount: 5000, payload: {} }, now);
+    return result.orderId;
+  }
+
+  async function login(minutes = 0) {
+    const request = await requestLoginCode(db, buyer.email, "ip", later(minutes));
+    if (request.status !== "ok" || !request.code) throw new Error("pas de code");
+    return request.code;
+  }
+
+  const wrong = (code: string) => (code === "000000" ? "111111" : "000000");
+
+  it("crée le compte à la première commande et ouvre une session", async () => {
+    const token = await attachOrder(db, await order(1), buyer, null, now);
+    const account = await getSessionAccount(db, token!, now);
+    expect(account).toMatchObject({ email: "ama@exemple.com", firstName: "Ama", hasPhoto: false });
+    expect(await listOrders(db, account!.id, now)).toMatchObject([{ status: "paid", clue: "deux" }]);
+  });
+
+  it("n'ouvre rien à qui saisit l'e-mail d'un autre", async () => {
+    const first = await attachOrder(db, await order(1), buyer, null, now);
+    expect(await attachOrder(db, await order(2), buyer, null, now)).toBeNull();
+    const account = await getSessionAccount(db, first!, now);
+    expect(await listOrders(db, account!.id, now)).toHaveLength(1);
+  });
+
+  it("le code ferme les anciennes sessions et rapatrie les commandes", async () => {
+    const intruder = await attachOrder(db, await order(1), buyer, null, now);
+    await attachOrder(db, await order(2), buyer, null, now);
+    const token = await verifyLoginCode(db, buyer.email, await login(), now);
+    expect(await getSessionAccount(db, intruder!, now)).toBeNull();
+    const account = await getSessionAccount(db, token!, now);
+    expect(await listOrders(db, account!.id, now)).toHaveLength(2);
+  });
+
+  it("refuse un code réutilisé, expiré ou essayé trop de fois", async () => {
+    await attachOrder(db, await order(1), buyer, null, now);
+    const used = await login();
+    expect(await verifyLoginCode(db, buyer.email, used, now)).not.toBeNull();
+    expect(await verifyLoginCode(db, buyer.email, used, now)).toBeNull();
+
+    const old = await login(2);
+    expect(await verifyLoginCode(db, buyer.email, old, later(13))).toBeNull();
+
+    const guessed = await login(15);
+    for (let i = 0; i < 5; i++) await verifyLoginCode(db, buyer.email, wrong(guessed), later(15));
+    expect(await verifyLoginCode(db, buyer.email, guessed, later(15))).toBeNull();
+  });
+
+  it("limite les demandes de code, compte existant ou non", async () => {
+    expect(await requestLoginCode(db, "personne@exemple.com", "ip", now)).toEqual({ status: "ok", code: null });
+    expect(await requestLoginCode(db, "personne@exemple.com", "ip", later(0.5))).toEqual({ status: "wait" });
+    for (let i = 2; i <= 5; i++) {
+      expect((await requestLoginCode(db, "personne@exemple.com", "ip", later(i * 2))).status).toBe("ok");
+    }
+    expect(await requestLoginCode(db, "personne@exemple.com", "ip", later(20))).toEqual({ status: "wait" });
+  });
+
+  it("n'accepte qu'une petite image JPEG", async () => {
+    await attachOrder(db, await order(1), buyer, null, now);
+    expect(await savePhoto(db, 1, Buffer.from("<svg onload=alert(1)>"))).toBe(false);
+    expect(await savePhoto(db, 1, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200_000)]))).toBe(false);
+    expect(await savePhoto(db, 1, Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+  });
+});

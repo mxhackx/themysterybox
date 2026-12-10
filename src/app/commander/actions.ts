@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
+import { attachOrder } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { parseOrderInput } from "@/lib/order-input";
 import {
@@ -13,6 +14,7 @@ import {
   type ReservationError,
 } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payment";
+import { currentAccount, openSession } from "@/lib/session";
 
 // Chaque fonction exportée ici est un point d'entrée public.
 
@@ -38,6 +40,14 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
   }
 
   const { orderId, amount } = reservation;
+  // Le compte ne doit jamais empêcher de payer.
+  try {
+    const account = await currentAccount();
+    const token = await attachOrder(db, orderId, input, account?.id ?? null, now);
+    if (token) await openSession(token);
+  } catch (error) {
+    console.error("Création du compte impossible", error);
+  }
   try {
     await provider.requestPayment({
       reference: orderId,

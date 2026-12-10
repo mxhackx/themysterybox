@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { OrderLink } from "@/components/OrderLink";
+import { listOrders, type Account } from "@/lib/accounts";
+import { getDb } from "@/lib/db";
+import { formatDay } from "@/lib/format";
+import { currentAccount } from "@/lib/session";
+import { logout } from "./actions";
+import { LoginForm } from "./LoginForm";
+import { PhotoPicker } from "./PhotoPicker";
+
+export const metadata: Metadata = {
+  title: "Mon compte",
+  alternates: { canonical: "/compte" },
+  robots: { index: false },
+};
+
+const STATUS = { paid: "Payée", delivered: "Livrée", pending: "Paiement en attente" };
+
+async function Profile({ account }: { account: Account }) {
+  const orders = await listOrders(getDb()!, account.id, new Date());
+
+  return (
+    <>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <PhotoPicker hasPhoto={account.hasPhoto} />
+        <h1 className="font-display text-3xl">
+          {account.firstName} {account.lastName}
+        </h1>
+        <p className="text-sm text-ash">{account.email}</p>
+      </div>
+
+      <section aria-labelledby="commandes" className="flex flex-col gap-4">
+        <h2 id="commandes" className="font-display text-xl">
+          Mes box
+        </h2>
+        {orders.length === 0 && <p className="text-ash">Aucune box pour le moment.</p>}
+        <ul className="flex flex-col gap-3">
+          {orders.map((order) => (
+            <li key={order.id} className="rounded-3xl bg-panel p-5">
+              <p className="font-extrabold first-letter:uppercase">
+                {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
+              </p>
+              <p className="text-sm text-ash">{STATUS[order.status]}</p>
+              {order.status === "paid" && order.code && (
+                <p className="mt-2 text-sm">
+                  Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
+                </p>
+              )}
+              {order.clue && <p className="mt-2 text-sm leading-relaxed">Indice 2 : « {order.clue} »</p>}
+            </li>
+          ))}
+        </ul>
+        <div className="flex justify-center pt-3">
+          <OrderLink>Réserve ta box</OrderLink>
+        </div>
+      </section>
+
+      <form action={logout} className="flex justify-center">
+        <button type="submit" className="min-h-11 cursor-pointer text-sm font-bold underline">
+          Me déconnecter
+        </button>
+      </form>
+    </>
+  );
+}
+
+export default async function AccountPage() {
+  const account = await currentAccount();
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 py-6">
+      <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
+        ← Accueil
+      </Link>
+      {account ? <Profile account={account} /> : <LoginForm />}
+    </main>
+  );
+}

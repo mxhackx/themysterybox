@@ -64,3 +64,36 @@ create table if not exists payments (
   payload_webhook jsonb,
   unique (prestataire, reference)
 );
+
+-- Compte sans mot de passe. `verifie_le` : le titulaire a prouvé qu'il lit cet e-mail.
+create table if not exists accounts (
+  id serial primary key,
+  email text not null unique,
+  prenom text not null,
+  nom text not null,
+  telephone text not null,
+  photo bytea,
+  verifie_le timestamptz,
+  cree_le timestamptz not null default now()
+);
+
+alter table orders add column if not exists account_id integer references accounts (id);
+create index if not exists orders_account_idx on orders (account_id);
+
+-- Seule l'empreinte du jeton est gardée.
+create table if not exists sessions (
+  jeton_hash text primary key,
+  account_id integer not null references accounts (id) on delete cascade,
+  expire_a timestamptz not null
+);
+
+create table if not exists login_codes (
+  email text primary key,
+  code_hash text not null,
+  expire_a timestamptz not null,
+  essais integer not null default 0,
+  envois integer not null default 1,
+  fenetre_debut timestamptz not null,
+  envoye_le timestamptz not null,
+  ip_hash text not null
+);

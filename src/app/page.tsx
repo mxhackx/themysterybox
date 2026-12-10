@@ -1,14 +1,17 @@
 /* eslint-disable @next/next/no-img-element -- voir Marmite */
 import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
 import { Countdown } from "@/components/Countdown";
 import { HeroSlider } from "@/components/HeroSlider";
 import { Marmite } from "@/components/Marmite";
 import { OrderLink } from "@/components/OrderLink";
 import { box } from "@/config/box";
+import type { Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getOpenWeek } from "@/lib/orders";
 import { nextCutoff } from "@/lib/schedule";
+import { currentAccount } from "@/lib/session";
 
 const monday = [
   { time: "12h30", text: "Les commandes ferment.", color: "text-amber", dot: "bg-amber" },
@@ -29,9 +32,9 @@ const section = "w-full px-6 md:px-10";
 const heroTitle = "font-display text-[clamp(2.4rem,5.4vw,6.5rem)] leading-[1.08]";
 const eyebrow = "text-[13px] font-extrabold uppercase";
 
-function Header({ hasWeek }: { hasWeek: boolean }) {
+function Header({ hasWeek, account }: { hasWeek: boolean; account: Account | null }) {
   return (
-    <header className="flex items-center justify-between gap-4 px-5 py-4 md:px-8 md:py-6">
+    <header className="flex items-center justify-between gap-3 px-5 py-4 md:px-8 md:py-6">
       <p className="font-display text-[22px] leading-none whitespace-nowrap">
         La box
         <br />
@@ -50,9 +53,18 @@ function Header({ hasWeek }: { hasWeek: boolean }) {
           Ton lundi
         </a>
       </nav>
-      <Link href="/commander" className="inline-flex min-h-11 items-center rounded-full bg-cream px-5 text-sm font-extrabold text-night hover:bg-amber">
-        Commander
-      </Link>
+      <div className="flex items-center gap-2 md:gap-4">
+        <Link href="/compte" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-sm font-extrabold hover:text-amber">
+          <Avatar hasPhoto={account?.hasPhoto ?? false} className="size-9" />
+          <span className="sr-only md:not-sr-only md:max-w-32 md:truncate">
+            {account ? account.firstName : "Mon compte"}
+          </span>
+        </Link>
+        {/* Sur les très petits écrans, le bouton du hero suffit. */}
+        <Link href="/commander" className="inline-flex min-h-11 items-center rounded-full bg-cream px-5 text-sm font-extrabold text-night hover:bg-amber max-[379px]:hidden">
+          Commander
+        </Link>
+      </div>
     </header>
   );
 }
@@ -123,13 +135,14 @@ async function openWeek(now: Date) {
 export default async function Home() {
   const now = new Date();
   const week = await openWeek(now);
+  const account = await currentAccount();
 
   return (
     <div className="overflow-x-clip">
 
       <div className={`${section} pt-5 md:pt-6`}>
         <HeroSlider
-          header={<Header hasWeek={Boolean(week)} />}
+          header={<Header hasWeek={Boolean(week)} account={account} />}
           slides={[
             {
               tone: "bg-panel",

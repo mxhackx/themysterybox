@@ -52,10 +52,21 @@ npm run dev
 - La photo de la cheffe est provisoire (612 px, format d’aperçu d’une banque d’images) : acheter la licence
   ou mettre une photo de la vraie cheffe avant la mise en ligne.
 
+## Comptes
+
+- Créé à la première commande, sans mot de passe. L'accueil montre alors l'avatar du client.
+- Saisir l'e-mail d'un autre n'ouvre pas son compte : la session automatique ne vaut que pour un
+  e-mail nouveau. Sinon il faut le code à 6 chiffres envoyé par e-mail (10 minutes, 5 essais,
+  5 envois par heure).
+- La photo est réduite dans le navigateur (256 px, JPEG) et rangée en base.
+- En production, définir `RESEND_API_KEY` et `EMAIL_FROM` ; sinon la récupération est indisponible.
+- Après une mise à jour du schéma : `npm run db:migrate`.
+
 ### Pas encore fait
 
 - Le prestataire réel (FeexPay ou KkiaPay) et son webhook.
 - L'e-mail de reçu.
+- La suppression de compte par le client (à prévoir avec les mentions légales).
 - « Ma box » et l'espace équipe.
 - La purge des données personnelles et les mentions légales.
 

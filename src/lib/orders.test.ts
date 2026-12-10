@@ -20,7 +20,7 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
   afterAll(() => db.end());
 
   beforeEach(async () => {
-    await db.query("truncate payments, orders, customers, slots, weeks restart identity cascade");
+    await db.query("truncate accounts, sessions, login_codes, payments, orders, customers, slots, weeks restart identity cascade");
     await db.query(
       `insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix,
          allergenes, indice_1, indice_2)
