@@ -7,7 +7,7 @@ import { OrderLink } from "@/components/OrderLink";
 import { box } from "@/config/box";
 import { ALLERGIES } from "@/lib/allergies";
 import { getDb } from "@/lib/db";
-import { formatDay, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { getOpenWeek } from "@/lib/orders";
 import { nextCutoff } from "@/lib/schedule";
 
@@ -147,7 +147,6 @@ async function openWeek(now: Date) {
 export default async function Home() {
   const now = new Date();
   const week = await openWeek(now);
-  const delivery = formatDay(week ? new Date(`${week.deliveryDate}T12:00:00Z`) : nextCutoff(now));
   const allergens = week?.allergens
     .map((id) => ALLERGIES.find((a) => a.id === id)?.label.toLowerCase() ?? id)
     .join(", ");
@@ -165,7 +164,6 @@ export default async function Home() {
               content: (
                 <div className="grid w-full grid-cols-1 items-center gap-2 p-3 sm:p-5 md:grid-cols-2">
                   <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 pb-4 text-center md:py-4">
-                    <p className={eyebrow}>La box du {delivery}</p>
                     <h1 className={heroTitle}>
                       Lundi soir.
                       <br />
@@ -175,7 +173,7 @@ export default async function Home() {
                     </h1>
                     <OrderLink>Réserve ta box</OrderLink>
                     <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
-                    {week && <Countdown closesAt={week.closesAt.getTime()} now={now.getTime()} />}
+                    <Countdown closesAt={(week?.closesAt ?? nextCutoff(now)).getTime()} now={now.getTime()} />
                   </div>
                   <div className="order-first min-w-0 md:order-none">
                     <Marmite />
