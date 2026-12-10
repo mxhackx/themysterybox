@@ -97,3 +97,10 @@ create table if not exists login_codes (
   envoye_le timestamptz not null,
   ip_hash text not null
 );
+
+-- Accès équipe : séparé des comptes clients, ouvert uniquement par un code e-mail.
+create table if not exists team_sessions (
+  jeton_hash text primary key,
+  email text not null,
+  expire_a timestamptz not null
+);

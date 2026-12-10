@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Field } from "../commander/Field";
-import { hint, primaryButton } from "../commander/ui";
-import { confirmCode, sendCode } from "./actions";
+import { Field } from "@/app/commander/Field";
+import { hint, primaryButton } from "@/app/commander/ui";
+import type { SendCodeResult } from "@/app/compte/actions";
 
 const FAILURES = {
   invalid: "Cette adresse n’est pas complète.",
@@ -11,8 +11,16 @@ const FAILURES = {
   unavailable: "La connexion est indisponible pour le moment.",
 };
 
+type Props = {
+  title: string;
+  intro: string;
+  note?: string;
+  sendCode: (email: string) => Promise<SendCodeResult>;
+  confirmCode: (email: string, code: string) => Promise<boolean>;
+};
+
 /** Deux temps : l'e-mail, puis le code reçu. */
-export function LoginForm() {
+export function CodeLogin({ title, intro, note, sendCode, confirmCode }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -42,11 +50,11 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl">Retrouve ton compte</h1>
+      <h1 className="font-display text-3xl">{title}</h1>
       <p className="leading-relaxed text-ash">
         {sent
-          ? `Si un compte existe pour ${email.trim()}, un code à 6 chiffres vient d’y partir.`
-          : "Pas de mot de passe : on t’envoie un code par e-mail."}
+          ? `Si ${email.trim()} a un accès, un code à 6 chiffres vient d’y partir.`
+          : intro}
       </p>
 
       {sent ? (
@@ -77,7 +85,7 @@ export function LoginForm() {
           Changer d’e-mail ou renvoyer un code
         </button>
       )}
-      {!sent && <p className={hint}>Ton compte est créé tout seul à ta première commande.</p>}
+      {!sent && note && <p className={hint}>{note}</p>}
     </form>
   );
 }

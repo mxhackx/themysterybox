@@ -32,7 +32,7 @@ export async function sendCode(email: unknown): Promise<SendCodeResult> {
   const { code } = request;
   // Envoi après la réponse : sa durée ne dit pas si le compte existe.
   if (code) after(() => mailer.sendLoginCode(email.trim(), code));
-  return { ok: true, simulationCode: mailer.name === "simulation" ? code : null };
+  return { ok: true, simulationCode: mailer.showCode ? code : null };
 }
 
 export async function confirmCode(email: unknown, code: unknown): Promise<boolean> {

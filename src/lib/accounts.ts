@@ -73,20 +73,14 @@ export async function attachOrder(
   return token;
 }
 
-export type CodeRequest =
-  | { status: "wait" }
-  /** `code` : à envoyer ; `null` si aucun compte n'a cet e-mail (l'écran reste le même). */
-  | { status: "ok"; code: string | null };
-
-export async function requestLoginCode(db: Pool, rawEmail: string, ipHash: string, now: Date): Promise<CodeRequest> {
-  const email = normalizeEmail(rawEmail);
+/** Enregistre un code pour `key`. `null` : trop de demandes, il faut patienter. */
+export async function issueCode(db: Pool, key: string, ipHash: string, now: Date): Promise<string | null> {
   const hourAgo = inMinutes(now, -60);
-
   const fromIp = await db.query(
     "select coalesce(sum(envois), 0)::int as total from login_codes where ip_hash = $1 and fenetre_debut > $2",
     [ipHash, hourAgo],
   );
-  if (fromIp.rows[0].total >= CODES_PER_HOUR_PER_IP) return { status: "wait" };
+  if (fromIp.rows[0].total >= CODES_PER_HOUR_PER_IP) return null;
 
   const code = String(randomInt(1_000_000)).padStart(6, "0");
   // Une seule requête : deux demandes simultanées ne contournent pas la limite.
@@ -100,10 +94,36 @@ export async function requestLoginCode(db: Pool, rawEmail: string, ipHash: strin
        fenetre_debut = case when c.fenetre_debut > $6 then c.fenetre_debut else $4 end
      where c.envoye_le <= $7 and (c.fenetre_debut <= $6 or c.envois < $8)
      returning email`,
-    [email, sha256(`${email}:${code}`), inMinutes(now, CODE_MINUTES), now, ipHash, hourAgo,
+    [key, sha256(`${key}:${code}`), inMinutes(now, CODE_MINUTES), now, ipHash, hourAgo,
       inMinutes(now, -RESEND_SECONDS / 60), CODES_PER_HOUR],
   );
-  if (!stored.rows[0]) return { status: "wait" };
+  return stored.rows[0] ? code : null;
+}
+
+/** Vrai une seule fois, pour le bon code, avant expiration et dans la limite des essais. */
+export async function consumeCode(db: Pool, key: string, code: string, now: Date): Promise<boolean> {
+  const { rows } = await db.query(
+    `update login_codes set essais = essais + 1
+     where email = $1 and expire_a > $2 and essais < $3 returning code_hash`,
+    [key, now, MAX_TRIES],
+  );
+  if (!rows[0]) return false;
+  if (!timingSafeEqual(Buffer.from(rows[0].code_hash), Buffer.from(sha256(`${key}:${code}`)))) return false;
+
+  // L'expiration immédiate rend le code inutilisable sans effacer le compteur d'envois.
+  await db.query("update login_codes set expire_a = $2 where email = $1", [key, now]);
+  return true;
+}
+
+export type CodeRequest =
+  | { status: "wait" }
+  /** `code` : à envoyer ; `null` si aucun compte n'a cet e-mail (l'écran reste le même). */
+  | { status: "ok"; code: string | null };
+
+export async function requestLoginCode(db: Pool, rawEmail: string, ipHash: string, now: Date): Promise<CodeRequest> {
+  const email = normalizeEmail(rawEmail);
+  const code = await issueCode(db, email, ipHash, now);
+  if (!code) return { status: "wait" };
 
   const known = await db.query("select 1 from accounts where email = $1", [email]);
   return { status: "ok", code: known.rows[0] ? code : null };
@@ -112,16 +132,7 @@ export async function requestLoginCode(db: Pool, rawEmail: string, ipHash: strin
 /** Renvoie le jeton de session, ou `null` si le code est faux, expiré ou trop essayé. */
 export async function verifyLoginCode(db: Pool, rawEmail: string, code: string, now: Date): Promise<string | null> {
   const email = normalizeEmail(rawEmail);
-  const { rows } = await db.query(
-    `update login_codes set essais = essais + 1
-     where email = $1 and expire_a > $2 and essais < $3 returning code_hash`,
-    [email, now, MAX_TRIES],
-  );
-  if (!rows[0]) return null;
-  if (!timingSafeEqual(Buffer.from(rows[0].code_hash), Buffer.from(sha256(`${email}:${code}`)))) return null;
-
-  // L'expiration immédiate rend le code inutilisable sans effacer le compteur d'envois.
-  await db.query("update login_codes set expire_a = $2 where email = $1", [email, now]);
+  if (!(await consumeCode(db, email, code, now))) return null;
 
   const account = await db.query("select id, verifie_le from accounts where email = $1", [email]);
   if (!account.rows[0]) return null;

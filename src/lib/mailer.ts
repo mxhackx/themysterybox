@@ -2,13 +2,14 @@ import { box } from "@/config/box";
 import { CODE_MINUTES } from "./accounts";
 
 export type Mailer = {
-  name: string;
+  /** Vrai seulement en local, sans envoi réel : jamais sur un déploiement Vercel. */
+  showCode: boolean;
   sendLoginCode(email: string, code: string): Promise<void>;
 };
 
 function resend(key: string, from: string): Mailer {
   return {
-    name: "resend",
+    showCode: false,
     async sendLoginCode(email, code) {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -26,7 +27,7 @@ function resend(key: string, from: string): Mailer {
 }
 
 const simulation: Mailer = {
-  name: "simulation",
+  showCode: !process.env.VERCEL_ENV,
   async sendLoginCode(email, code) {
     console.info(`[simulation] code pour ${email} : ${code}`);
   },

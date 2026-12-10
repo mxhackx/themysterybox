@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CodeLogin } from "@/components/CodeLogin";
 import { OrderLink } from "@/components/OrderLink";
 import { listOrders, type Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { currentAccount } from "@/lib/session";
-import { logout } from "./actions";
-import { LoginForm } from "./LoginForm";
+import { confirmCode, logout, sendCode } from "./actions";
 import { PhotoPicker } from "./PhotoPicker";
 
 export const metadata: Metadata = {
@@ -72,7 +72,17 @@ export default async function AccountPage() {
       <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
         ← Accueil
       </Link>
-      {account ? <Profile account={account} /> : <LoginForm />}
+      {account ? (
+        <Profile account={account} />
+      ) : (
+        <CodeLogin
+          title="Retrouve ton compte"
+          intro="Pas de mot de passe : on t’envoie un code par e-mail."
+          note="Ton compte est créé tout seul à ta première commande."
+          sendCode={sendCode}
+          confirmCode={confirmCode}
+        />
+      )}
     </main>
   );
 }
