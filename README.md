@@ -9,6 +9,9 @@ Node 24 (voir `.nvmrc`).
 ```bash
 nvm use
 npm ci
+cp .env.example .env.local   # puis renseigner DATABASE_URL
+npm run db:migrate
+npm run db:seed              # semaine de démonstration, jamais en production
 npm run dev
 ```
 
@@ -16,7 +19,7 @@ npm run dev
 |---|---|
 | `npm run lint` | Analyse du code |
 | `npm run typecheck` | Vérification des types |
-| `npm test` | Tests unitaires |
+| `npm test` | Tests. Ceux de la base demandent `TEST_DATABASE_URL`, une base **jetable** (elle est vidée) |
 | `npm run build` | Build de production |
 
 ## Choix techniques
@@ -24,6 +27,25 @@ npm run dev
 - Next.js (App Router), TypeScript, Tailwind CSS.
 - CSP stricte avec un nonce par requête (`src/proxy.ts`). Les pages sont donc rendues à chaque requête.
 - Les règles de temps sont calculées côté serveur (`src/lib/schedule.ts`).
+
+## Commandes et paiement
+
+- Le formulaire est en trois étapes : allergies, horaire, informations et paiement.
+- Une réservation verrouille la semaine le temps de compter les places : pas de survente.
+- La place est gardée 10 minutes. Elle est libérée en cas de refus ou à l'expiration.
+- Seul `recordPaymentResult` confirme une commande. Un webhook reçu deux fois ne change rien.
+- Un paiement arrivé trop tard, sans place restante, laisse la commande `annule` avec un paiement
+  `reussi` : il est **à rembourser**.
+- Une seule commande en attente par numéro de contact, dix par adresse IP.
+- Sans base ou sans prestataire de paiement, la commande est fermée. `PAYMENT_PROVIDER=simulation`
+  sert au développement et est ignoré sur l'environnement de production Vercel.
+
+### Pas encore fait
+
+- Le prestataire réel (FeexPay ou KkiaPay) et son webhook.
+- L'e-mail de reçu.
+- « Ma box » et l'espace équipe.
+- La purge des données personnelles et les mentions légales.
 
 ## Valeurs provisoires, à confirmer avec le client
 
