@@ -193,17 +193,25 @@ export default async function Home() {
             {
               tone: "motif bg-clay",
               content: (
-                <div className="grid w-full items-center gap-6 px-5 pb-5 md:grid-cols-2 md:px-8 md:pb-0">
-                  <div className="flex flex-col items-center gap-5 self-center py-10 text-center">
-                    <p className={eyebrow}>Aux fourneaux</p>
-                    <h2 className={heroTitle}>
-                      Elle décide.
-                      <br />
-                      Tu découvres.
-                    </h2>
+                <div className="grid w-full items-center gap-4 px-5 py-8 md:grid-cols-[1.7fr_1fr] md:px-12 md:py-6">
+                  <div className="flex min-w-0 flex-col items-center gap-6 text-center md:items-start md:text-left">
+                    <h2 className={`${eyebrow} text-amber`}>Le principe</h2>
+                    <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] xl:text-4xl xl:leading-snug">
+                      Chaque semaine, une cheffe de {box.city} prépare un seul plat,{" "}
+                      <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
+                      lundi 12h30. Des indices te mettent sur la piste. Le soir, entre 18h et 20h, elle arrive
+                      chaude chez toi. <span className="text-flame">Tu ouvres, tu goûtes, tu devines.</span> Il y
+                      en a {box.weeklyStock}, pas une de plus.
+                    </p>
                     <OrderLink>Réserve ta box</OrderLink>
                   </div>
-                  <img src="/chef.webp" alt="La cheffe en cuisine, une assiette dans chaque main" width={612} height={408} loading="lazy" className="mx-auto h-auto w-full max-w-[38rem] rounded-[28px]" />
+                  <img
+                    src="/3d/question.webp"
+                    alt=""
+                    width={900}
+                    height={900}
+                    className="order-first mx-auto size-40 rotate-12 animate-float md:order-none md:size-full md:max-w-md"
+                  />
                 </div>
               ),
             },
