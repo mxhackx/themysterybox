@@ -48,7 +48,8 @@ npm run dev
 - Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
 - Sur ordinateur, la commande s’ouvre en fenêtre (2 étapes) ; sur téléphone, en plein écran (3 étapes).
 - L’indice 2 n’est envoyé qu’aux commandes payées, avec une animation d’ouverture de la box.
-- La photo de la cheffe est provisoire (découpée de la maquette) : droits et fichier d’origine à obtenir.
+- La photo de la cheffe est provisoire (612 px, format d’aperçu d’une banque d’images) : acheter la licence
+  ou mettre une photo de la vraie cheffe avant la mise en ligne.
 
 ### Pas encore fait
 

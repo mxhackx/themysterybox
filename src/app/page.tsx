@@ -189,7 +189,7 @@ export default async function Home() {
             {
               tone: "bg-panel",
               content: (
-                <div className="grid w-full items-end gap-2 px-5 md:grid-cols-2">
+                <div className="grid w-full items-center gap-6 px-5 pb-5 md:grid-cols-2 md:px-8 md:pb-0">
                   <div className="flex flex-col items-center gap-5 self-center py-10 text-center">
                     <p className={eyebrow}>Aux fourneaux</p>
                     <h2 className={heroTitle}>
@@ -199,7 +199,7 @@ export default async function Home() {
                     </h2>
                     <OrderLink>Réserve ta box</OrderLink>
                   </div>
-                  <img src="/chef.webp" alt="La cheffe en veste blanche, une cuillère et un fouet à la main" width={500} height={293} loading="lazy" className="mx-auto h-auto w-full max-w-[34rem] xl:max-w-[48rem]" />
+                  <img src="/chef.webp" alt="La cheffe en cuisine, une assiette dans chaque main" width={612} height={408} loading="lazy" className="mx-auto h-auto w-full max-w-[38rem] rounded-[28px]" />
                 </div>
               ),
             },
@@ -210,8 +210,8 @@ export default async function Home() {
       <main>
         <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-10`}>
           <div className="grid overflow-hidden rounded-[36px] bg-panel md:grid-cols-2">
-            <div className="flex items-end justify-center pt-7">
-              <img src="/chef.webp" alt="" width={500} height={293} loading="lazy" className="h-auto w-full max-w-[32rem]" />
+            <div className="relative aspect-[3/2] md:aspect-auto md:min-h-[28rem]">
+              <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover" />
             </div>
             <div className="flex flex-col items-start justify-center gap-4 px-9 py-10">
               <p className={`${eyebrow} text-amber`}>La cheffe</p>
