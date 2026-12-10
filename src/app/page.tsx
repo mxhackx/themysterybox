@@ -26,14 +26,10 @@ const clueInfo = [
   { locked: "Rendez-vous samedi à 12h.", color: "bg-amber text-night" },
 ];
 
-const title = "font-display text-3xl leading-tight sm:text-[2.6rem]";
 const navLink = "inline-flex min-h-11 items-center font-display text-[15px] uppercase hover:text-amber";
 const section = "w-full px-6 md:px-10";
 const heroTitle = "font-display text-[clamp(2.4rem,5.4vw,6.5rem)] leading-[1.08]";
 const eyebrow = "text-[13px] font-extrabold uppercase";
-const card = "flex flex-col items-center gap-4 rounded-[36px] px-5 pt-5 pb-9 text-center md:px-7 md:pt-7";
-const cardVisual = "mb-2 h-64 w-full lg:h-80 2xl:h-[28rem]";
-const cardText = "max-w-md text-lg leading-relaxed font-medium text-balance";
 
 function Header({ hasWeek, account }: { hasWeek: boolean; account: Account | null }) {
   return (
@@ -215,43 +211,28 @@ export default async function Home() {
       </div>
 
       <main>
-        {/* Deux cartes côte à côte : la cheffe en rouge, la box en orange. */}
-        <div className={`${section} grid gap-5 pt-16 md:grid-cols-2`}>
-          <section id="cheffe" aria-labelledby="cheffe-titre" className={`${card} bg-linear-to-b from-garnet to-crimson`}>
-            <div className={`${cardVisual} overflow-hidden rounded-[24px]`}>
-              <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="size-full object-cover" />
-            </div>
-            <p className={eyebrow}>La cheffe</p>
-            <h2 id="cheffe-titre" className={title}>
-              {box.chef}
-            </h2>
-            <p className={cardText}>
-              Chaque semaine, elle choisit un seul plat et met toute son attention dedans. Toi, tu ne
-              le découvres qu’en ouvrant ta box.
-            </p>
-            <a href={week ? "#semaine" : "#lundi"} className="btn mt-auto min-h-13">
-              {week ? "Voir les indices" : "Voir le déroulé"}
-            </a>
-          </section>
+        {/* Grande photo : le texte est posé en bas, pour laisser le visage dégagé. */}
+        <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
+          <div className="relative flex min-h-[42rem] items-end justify-center overflow-hidden rounded-[36px] md:min-h-[max(42rem,88svh)]">
+            <img src="/chef.webp" alt="" width={612} height={408} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_12%]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-night via-night/65 via-40% to-night/10 to-75%" />
 
-          <section id="a-propos" aria-labelledby="a-propos-titre" className={`${card} bg-linear-to-b from-amber to-flame text-night`}>
-            <div className={`${cardVisual} flex items-center justify-center`}>
-              <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="h-[104%] w-auto animate-float" />
+            <div className="relative flex max-w-3xl flex-col items-center gap-4 px-5 pb-10 text-center md:pb-14">
+              <p className={`${eyebrow} text-amber`}>La cheffe</p>
+              <h2 id="cheffe-titre" className="font-display text-[clamp(2.6rem,6vw,5.5rem)] leading-[1.05]">
+                {box.chef}
+              </h2>
+              <p className="max-w-2xl text-lg leading-relaxed font-medium text-balance">
+                Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi 12h30,
+                elle cuisine, et ta box arrive chaude entre 18h et 20h, à {box.city}. Il y en a{" "}
+                {box.weeklyStock}, pas une de plus.
+              </p>
+              <OrderLink>Réserve ta box</OrderLink>
             </div>
-            <p className={eyebrow}>À propos</p>
-            <h2 id="a-propos-titre" className={title}>
-              C’est quoi, la box ?
-            </h2>
-            <p className={cardText}>
-              Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi 12h30,
-              la cheffe cuisine, et ta box arrive chaude entre 18h et 20h, à {box.city}. Il y en a{" "}
-              {box.weeklyStock}, pas une de plus.
-            </p>
-            <Link href="/commander" className="btn mt-auto min-h-13 bg-night text-cream">
-              Réserve ta box
-            </Link>
-          </section>
-        </div>
+
+            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="pointer-events-none absolute right-4 bottom-10 hidden size-56 rotate-12 animate-float lg:block xl:right-12 xl:size-72" />
+          </div>
+        </section>
 
         <WeekPanel clues={week?.clues ?? null} />
       </main>
