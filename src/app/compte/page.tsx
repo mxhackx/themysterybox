@@ -47,7 +47,18 @@ async function Profile({ account }: { account: Account }) {
                   Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
                 </p>
               )}
-              {order.clue && <p className="mt-2 text-sm leading-relaxed">Indice 2 : « {order.clue} »</p>}
+              {order.clues && (
+                <dl className="mt-4 flex flex-col gap-3 border-t border-hairline pt-4">
+                  {order.clues.map((clue, i) => (
+                    <div key={i}>
+                      <dt className="text-[13px] font-extrabold text-amber">Indice {i + 1}</dt>
+                      <dd className={`leading-relaxed ${clue ? "font-bold" : "text-sm text-muted"}`}>
+                        {clue ? `« ${clue} »` : i === 2 ? "Rendez-vous samedi à 12h." : "Pas encore publié."}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </li>
           ))}
         </ul>

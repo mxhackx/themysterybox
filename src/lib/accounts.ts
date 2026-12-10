@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
 import type { Details, Operator } from "./order-input";
+import { publishedClue3 } from "./orders";
 
 export const SESSION_DAYS = 90;
 export const CODE_MINUTES = 10;
@@ -185,14 +186,16 @@ export type AccountOrder = {
   time: string;
   status: "paid" | "delivered" | "pending";
   code: string | null;
-  clue: string | null;
+  /** Indices 1 à 3 (`null` : pas encore publié). Rien tant que la box n'est pas payée. */
+  clues: (string | null)[] | null;
 };
 
 /** Commandes utiles au client : payées, livrées ou en cours de paiement. */
 export async function listOrders(db: Pool, accountId: number, now: Date): Promise<AccountOrder[]> {
   const { rows } = await db.query(
     `select o.id, o.statut, o.code_livraison, w.date_livraison::text as day,
-       to_char(s.heure, 'HH24"h"MI') as time, nullif(w.indice_2, '') as clue
+       to_char(s.heure, 'HH24"h"MI') as time,
+       nullif(w.indice_1, '') as c1, nullif(w.indice_2, '') as c2, ${publishedClue3(2)} as c3
      from orders o join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
      where o.account_id = $1
        and (o.statut in ('paye', 'livre') or (o.statut = 'en_attente' and o.expire_a > $2))
@@ -207,7 +210,7 @@ export async function listOrders(db: Pool, accountId: number, now: Date): Promis
       time: o.time,
       status: pending ? "pending" : o.statut === "livre" ? "delivered" : "paid",
       code: pending ? null : o.code_livraison,
-      clue: pending ? null : o.clue,
+      clues: pending ? null : [o.c1, o.c2, o.c3],
     };
   });
 }

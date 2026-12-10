@@ -30,8 +30,8 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
   beforeEach(async () => {
     await db.query("truncate team_sessions, accounts, sessions, login_codes, payments, orders, customers, slots, weeks restart identity cascade");
     await db.query(
-      `insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix, indice_2)
-       values ('2026-12-14', 'secret', '2026-12-14T11:30:00Z', 50, 5000, 'deux')`,
+      `insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix, indice_2, indice_3)
+       values ('2026-12-14', 'secret', '2026-12-14T11:30:00Z', 50, 5000, 'deux', 'trois')`,
     );
     await db.query("insert into slots (week_id, heure, capacite) values (1, '18:00', 50)");
   });
@@ -63,7 +63,14 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
     const token = await attachOrder(db, await order(1), buyer, null, now);
     const account = await getSessionAccount(db, token!, now);
     expect(account).toMatchObject({ email: "ama@exemple.com", firstName: "Ama", hasPhoto: false });
-    expect(await listOrders(db, account!.id, now)).toMatchObject([{ status: "paid", clue: "deux" }]);
+    expect(await listOrders(db, account!.id, now)).toMatchObject([{ status: "paid", clues: [null, "deux", null] }]);
+  });
+
+  it("montre l'indice 3 à partir du samedi midi", async () => {
+    const token = await attachOrder(db, await order(1), buyer, null, now);
+    const { id } = (await getSessionAccount(db, token!, now))!;
+    const saturdayNoon = new Date("2026-12-12T11:00:00Z");
+    expect(await listOrders(db, id, saturdayNoon)).toMatchObject([{ clues: [null, "deux", "trois"] }]);
   });
 
   it("n'ouvre rien à qui saisit l'e-mail d'un autre", async () => {

@@ -25,14 +25,17 @@ export type OpenWeek = {
   slots: SlotAvailability[];
 };
 
+/** Indice 3 : à partir du samedi 12h (heure du Bénin). `n` numérote le paramètre « maintenant ». */
+export const publishedClue3 = (n: number) =>
+  `case when $${n} >= (date_livraison - 2 + time '12:00') at time zone 'Africa/Porto-Novo'
+        then nullif(indice_3, '') end`;
+
 export async function getOpenWeek(db: Pool, now: Date): Promise<OpenWeek | null> {
-  // Indice 3 le samedi à 12h (heure du Bénin). L'indice 2 est réservé aux commandes payées :
-  // il ne sort que par `getOrderStatus`.
+  // L'indice 2 est réservé aux commandes payées : il n'est jamais lu ici.
   const { rows } = await db.query(
     `select id, date_livraison::text as day, cloture_a, capacite_totale, prix, allergenes,
        nullif(indice_1, '') as c1,
-       case when $1 >= (date_livraison - 2 + time '12:00') at time zone 'Africa/Porto-Novo'
-            then nullif(indice_3, '') end as c3
+       ${publishedClue3(1)} as c3
      from weeks where cloture_a > $1 order by cloture_a limit 1`,
     [now],
   );
