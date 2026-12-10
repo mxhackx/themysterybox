@@ -31,9 +31,12 @@ body {
   color: var(--color-cream);
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-red);
-  outline-offset: 2px;
+/* Dans « base » pour que les champs à simple ligne puissent le retirer. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

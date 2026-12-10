@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { box } from "@/config/box";
+import { ALLERGIES } from "@/lib/allergies";
+import { getDb } from "@/lib/db";
 import { formatDay, formatPrice } from "@/lib/format";
+import { getOpenWeek } from "@/lib/orders";
 import { nextCutoff } from "@/lib/schedule";
 
 const monday = [
@@ -14,8 +17,54 @@ const navLink = "py-3 font-display text-[15px] uppercase hover:opacity-85";
 const orderButton =
   "inline-flex min-h-12 items-center rounded-full border-2 border-b-[6px] border-cream bg-crimson px-7 text-sm font-extrabold uppercase hover:opacity-85";
 
-export default function Home() {
-  const delivery = formatDay(nextCutoff(new Date()));
+/** La page reste consultable si la base est absente ou en panne. */
+async function openWeek(now: Date) {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    return await getOpenWeek(db, now);
+  } catch (error) {
+    console.error("Lecture de la semaine impossible", error);
+    return null;
+  }
+}
+
+const clueDays = ["", "Jeudi à 12h", "Samedi à 12h"];
+
+function ThisWeek({ allergens, clues }: { allergens: string[]; clues: (string | null)[] }) {
+  const names = allergens
+    .map((id) => ALLERGIES.find((a) => a.id === id)?.label.toLowerCase() ?? id)
+    .join(", ");
+
+  return (
+    <section id="semaine" aria-labelledby="semaine-titre" className="pt-14">
+      <h2 id="semaine-titre" className={`${title} text-center`}>
+        Cette semaine
+      </h2>
+      <ul className="mt-8 grid gap-6 text-center md:grid-cols-3">
+        {clues.map((clue, i) => (
+          <li key={i} className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-[20px] bg-panel p-7">
+            <p className="font-display text-lg">Indice {i + 1}</p>
+            {clue ? (
+              <p className="text-2xl leading-snug font-extrabold">« {clue} »</p>
+            ) : (
+              <p className="text-sm font-bold text-ash uppercase">{clueDays[i] || "Bientôt"}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 rounded-[36px] bg-garnet px-7 py-10 text-center">
+        <p className="text-[13px] font-extrabold uppercase">Le menu est secret, pas les allergènes</p>
+        <p className="mt-4 font-display text-3xl leading-tight first-letter:uppercase">{names || "Aucun déclaré"}</p>
+      </div>
+    </section>
+  );
+}
+
+export default async function Home() {
+  const now = new Date();
+  const week = await openWeek(now);
+  const delivery = formatDay(week ? new Date(`${week.deliveryDate}T12:00:00Z`) : nextCutoff(now));
 
   return (
     <>
@@ -29,6 +78,11 @@ export default function Home() {
           <a href="#cheffe" className={navLink}>
             La cheffe
           </a>
+          {week && (
+            <a href="#semaine" className={navLink}>
+              La semaine
+            </a>
+          )}
           <a href="#lundi" className={navLink}>
             Ton lundi
           </a>
@@ -85,6 +139,8 @@ export default function Home() {
             </p>
           </div>
         </section>
+
+        {week && <ThisWeek allergens={week.allergens} clues={week.clues} />}
 
         <section id="lundi" aria-labelledby="lundi-titre" className="py-16">
           <h2 id="lundi-titre" className={`${title} text-center`}>
