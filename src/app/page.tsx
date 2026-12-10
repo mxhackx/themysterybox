@@ -1,62 +1,108 @@
+import Link from "next/link";
 import { box } from "@/config/box";
-import { deliverySlots } from "@/lib/schedule";
+import { formatDay, formatPrice } from "@/lib/format";
+import { nextCutoff } from "@/lib/schedule";
 
-const price = new Intl.NumberFormat("fr-FR").format(box.priceXof);
-
-const steps = [
-  { when: "Avant lundi", what: "Tu lis les trois indices et tu commandes." },
-  { when: "Lundi 12h30", what: "Les commandes ferment." },
-  { when: "Lundi après-midi", what: `${box.chef} cuisine.` },
-  { when: "Lundi soir", what: "Ta box arrive chaude, sur le créneau choisi." },
+const monday = [
+  { time: "12h30", text: "Les commandes ferment." },
+  { time: "15h", text: "La cheffe cuisine ce qui a été commandé." },
+  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau." },
 ];
 
+const title = "font-display text-3xl sm:text-4xl";
+const navLink = "py-3 font-display text-[15px] uppercase hover:opacity-85";
+const orderButton =
+  "inline-flex min-h-12 items-center rounded-full border-2 border-b-[6px] border-cream bg-crimson px-7 text-sm font-extrabold uppercase hover:opacity-85";
+
 export default function Home() {
-  const slots = deliverySlots();
+  const delivery = formatDay(nextCutoff(new Date()));
 
   return (
     <>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-16 sm:py-24">
-        <h1 className="font-display text-5xl leading-tight text-balance sm:text-7xl">
-          La box mystère du chef
-        </h1>
-        <p className="mt-6 max-w-md text-lg text-ash">
-          Un seul plat par semaine. Tu ne sais pas lequel. Tu sais toujours ce qu’il contient :
-          les allergènes sont indiqués avant le paiement.
+      <header className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-4 px-6 py-4">
+        <p className="font-display text-xl leading-none">
+          La box
+          <br />
+          du lundi
         </p>
-        <p className="mt-8 text-xl font-bold">
-          {price} F CFA, livraison comprise à {box.city}.
-        </p>
-        <p className="mt-2 text-ember">Les commandes en ligne ouvrent bientôt.</p>
+        <nav aria-label="Sections" className="hidden gap-7 md:flex">
+          <a href="#cheffe" className={navLink}>
+            La cheffe
+          </a>
+          <a href="#lundi" className={navLink}>
+            Ton lundi
+          </a>
+        </nav>
+        <Link
+          href="/commander"
+          className="inline-flex min-h-11 items-center rounded-full bg-cream px-5 text-sm font-extrabold text-night hover:opacity-85"
+        >
+          Commander
+        </Link>
+      </header>
 
-        <section aria-labelledby="deroule" className="mt-20">
-          <h2 id="deroule" className="text-2xl font-extrabold">
-            Comment ça marche
+      <main className="mx-auto w-full max-w-[1160px] flex-1 px-6">
+        <section
+          aria-labelledby="une"
+          className="flex min-h-[32rem] flex-col items-center justify-center gap-5 rounded-[36px] bg-radial-[at_50%_115%] from-wine via-dusk to-panel px-5 py-12 text-center"
+        >
+          <p className="text-[13px] font-extrabold uppercase">La box du {delivery}</p>
+          <h1 id="une" className="font-display text-[2.5rem] leading-[1.08] sm:text-6xl">
+            Lundi soir.
+            <br />
+            Tu ouvres.
+            <br />
+            Tu devines.
+          </h1>
+          <p className="max-w-sm leading-relaxed text-ash">
+            Un seul plat, gardé secret. Il arrive chaud chez toi à {box.city}.
+          </p>
+          <Link href="/commander" className={orderButton}>
+            Réserve ta box
+          </Link>
+          <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
+        </section>
+
+        <section
+          id="cheffe"
+          aria-labelledby="cheffe-titre"
+          className="mt-12 grid overflow-hidden rounded-[36px] bg-panel md:grid-cols-2"
+        >
+          <figure className="flex flex-col justify-center gap-4 bg-crimson px-7 py-12 text-center">
+            <blockquote className="font-display text-3xl leading-tight">
+              « Je ne te dis rien. Goûte d’abord. »
+            </blockquote>
+            <figcaption className="text-sm font-extrabold">La cheffe</figcaption>
+          </figure>
+          <div className="flex flex-col items-start justify-center gap-4 px-7 py-10">
+            <p className="text-[13px] font-extrabold uppercase">La cheffe</p>
+            <h2 id="cheffe-titre" className={title}>
+              {box.chef}
+            </h2>
+            <p className="max-w-md leading-relaxed text-ash">
+              Chaque semaine, elle choisit un seul plat et met toute son attention dedans. Toi, tu
+              ne le découvres qu’en ouvrant ta box.
+            </p>
+          </div>
+        </section>
+
+        <section id="lundi" aria-labelledby="lundi-titre" className="py-16">
+          <h2 id="lundi-titre" className={`${title} text-center`}>
+            Ton lundi
           </h2>
-          <ol className="mt-6 divide-y divide-line border-y border-line">
-            {steps.map((step) => (
-              <li key={step.when} className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr]">
-                <span className="font-bold">{step.when}</span>
-                <span className="text-ash">{step.what}</span>
+          <ol className="mt-8 grid gap-6 text-center md:grid-cols-3">
+            {monday.map((step) => (
+              <li key={step.time} className="rounded-[28px] bg-panel px-6 py-8">
+                <p className="font-display text-4xl">{step.time}</p>
+                <p className="mt-3 leading-relaxed text-ash">{step.text}</p>
               </li>
             ))}
           </ol>
         </section>
-
-        <section aria-labelledby="creneaux" className="mt-16">
-          <h2 id="creneaux" className="text-2xl font-extrabold">
-            Créneaux de livraison
-          </h2>
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {slots.map((slot) => (
-              <li key={slot.start} className="rounded-lg border border-line bg-coal p-4 text-center">
-                {slot.start} à {slot.end}
-              </li>
-            ))}
-          </ul>
-        </section>
       </main>
-      <footer className="border-t border-line px-5 py-8 text-center text-sm text-ash">
-        {box.name}, {box.city}.
+
+      <footer className="mx-auto w-full max-w-[1160px] border-t border-hairline px-6 py-8 text-sm text-ash">
+        {box.name} · {box.city}
       </footer>
     </>
   );

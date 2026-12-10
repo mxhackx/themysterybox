@@ -1,4 +1,4 @@
-# La box mystère du chef
+# La box du lundi
 
 Un plat secret par semaine, commandé en ligne avant le lundi 12h30 et livré chaud le soir.
 
@@ -35,4 +35,4 @@ Elles sont regroupées dans `src/config/box.ts`.
 | Prix | 5 000 XOF, livraison comprise |
 | Stock | 150 box par lundi |
 | Compte client | Commande sans compte |
-| Nom du chef | Chef Sèna (fictif) |
+| Nom de la cheffe | Afi Adjovi (maquettes) |
