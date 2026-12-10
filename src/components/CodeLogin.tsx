@@ -53,7 +53,7 @@ export function CodeLogin({ title, intro, note, sendCode, confirmCode }: Props) 
       <h1 className="font-display text-3xl">{title}</h1>
       <p className="leading-relaxed text-ash">
         {sent
-          ? `Si ${email.trim()} a un accès, un code à 6 chiffres vient d’y partir.`
+          ? `Si ${email.trim()} est connu chez nous, un code à 6 chiffres vient d’y partir.`
           : intro}
       </p>
 

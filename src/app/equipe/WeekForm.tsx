@@ -53,7 +53,7 @@ export function WeekForm({ week, slots }: Pick<Dashboard, "week" | "slots">) {
         </div>
       </fieldset>
 
-      <button type="submit" className="min-h-12 cursor-pointer rounded-full bg-flame font-extrabold text-night disabled:bg-off disabled:text-muted">
+      <button type="submit" className="btn min-h-13 bg-flame text-night">
         Enregistrer
       </button>
     </ActionForm>

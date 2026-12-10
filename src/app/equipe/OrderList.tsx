@@ -35,7 +35,7 @@ function Order({ order }: { order: TeamOrder }) {
         <ActionForm action={deliver} className="flex max-w-56 flex-wrap items-center gap-2">
           <input type="hidden" name="orderId" value={order.id} />
           <input name="code" inputMode="numeric" pattern="\d{4}" maxLength={4} required aria-label={`Code de ${order.name}`} placeholder="Code" className="min-h-11 w-24 rounded-xl border border-line bg-night px-3 text-center font-extrabold tracking-widest" />
-          <button type="submit" className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-cream px-4 text-sm font-extrabold">
+          <button type="submit" className="btn min-h-11">
             Valider
           </button>
         </ActionForm>

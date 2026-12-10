@@ -298,3 +298,37 @@ body {
     visibility: hidden;
   }
 }
+
+/* Bouton « à rebord » : contour clair, bord du bas épais qui s'écrase à l'appui. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1.75rem;
+  border: 2px solid var(--color-cream);
+  border-bottom-width: 5px;
+  border-radius: 18px;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    translate 0.15s ease,
+    border-width 0.15s ease;
+
+  &:hover {
+    translate: 0 -2px;
+  }
+  &:active {
+    translate: 0 2px;
+    border-bottom-width: 2px;
+  }
+  &:disabled {
+    cursor: default;
+    translate: none;
+    border-color: var(--color-line);
+    background-color: var(--color-off);
+    color: var(--color-muted);
+  }
+}

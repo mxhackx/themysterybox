@@ -61,7 +61,7 @@ function Header({ hasWeek, account }: { hasWeek: boolean; account: Account | nul
           </span>
         </Link>
         {/* Sur les très petits écrans, le bouton du hero suffit. */}
-        <Link href="/commander" className="inline-flex min-h-11 items-center rounded-full bg-cream px-5 text-sm font-extrabold text-night hover:bg-amber max-[379px]:hidden">
+        <Link href="/commander" className="btn min-h-11 max-[379px]:hidden">
           Commander
         </Link>
       </div>
@@ -78,64 +78,65 @@ function Glow() {
   );
 }
 
-/** La semaine et le lundi dans un même cadre : les indices en haut, les horaires en bas. */
+/** Dernier panneau : les indices de la semaine, puis le déroulé du lundi. */
 function WeekPanel({ clues }: { clues: (string | null)[] | null }) {
   return (
-    <section className={`${section} py-16`}>
-      <div className="relative overflow-hidden rounded-[36px] bg-panel">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-1/3 -right-1/4 size-[45rem] bg-radial from-flame/25 to-transparent to-70%" />
-
-        {clues && (
-          <div id="semaine" className="relative flex flex-col gap-8 border-b border-cream/10 px-7 py-10 md:px-16 md:py-14">
-            <div className="flex flex-col gap-4">
-              <h2 className={`${eyebrow} text-amber`}>Cette semaine · indice 1</h2>
-              <p className="max-w-4xl font-display text-[clamp(2rem,4.4vw,4.5rem)] leading-[1.12]">
-                «&nbsp;{clues[0] ?? clueInfo[0].locked}&nbsp;»
-              </p>
+    <section className={`${section} pt-16 pb-3`}>
+      <div className="relative overflow-hidden rounded-[36px] bg-linear-to-b from-panel via-wine to-crimson">
+        {/* Objets flottants, sur les côtés quand il y a la place. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          <div className="absolute top-16 -left-16 size-80 -rotate-12 xl:left-0 xl:size-96">
+            <div className="relative size-full animate-float">
+              <img src="/3d/box.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full" />
+              <img src="/3d/lid.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-x-[6%] -translate-y-[18%] -rotate-12" />
             </div>
+          </div>
+          <div className="absolute top-24 -right-8 size-64 rotate-12 xl:right-8 xl:size-80">
+            <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-full animate-float [animation-delay:-3s]" />
+          </div>
+        </div>
 
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <ul className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex flex-col items-center gap-10 px-5 py-12 text-center md:px-12 md:py-16">
+          {clues && (
+            <div id="semaine" className="flex flex-col items-center gap-7">
+              <h2 className="max-w-3xl font-display text-[clamp(1.8rem,4.2vw,4rem)] leading-[1.12] text-balance">
+                <span className="text-flame">Cette semaine</span>
+                <br />«&nbsp;{clues[0] ?? clueInfo[0].locked}&nbsp;»
+              </h2>
+              <ul className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 {clues.slice(1).map((clue, i) => (
                   <li
                     key={i}
-                    className={`flex max-w-sm items-center gap-3 rounded-3xl py-3 pr-5 pl-3 ${
-                      clue ? clueInfo[i + 1].color : "border-2 border-dashed border-cream/20"
+                    className={`flex max-w-72 items-center gap-3 rounded-[22px] py-3 pr-5 pl-3 text-left ${
+                      clue ? clueInfo[i + 1].color : "border-2 border-dashed border-cream/30 bg-night/40"
                     }`}
                   >
-                    {!clue && <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-16 shrink-0 animate-float" />}
+                    {!clue && <img src="/3d/question.webp" alt="" width={900} height={900} loading="lazy" className="size-14 shrink-0" />}
                     <div className={clue ? "pl-2" : ""}>
                       <h3 className="font-display text-base">Indice {i + 2}</h3>
-                      <p className={`text-sm font-bold ${clue ? "" : "text-ash"}`}>{clue ? `«\u00a0${clue}\u00a0»` : clueInfo[i + 1].locked}</p>
+                      <p className="text-sm font-bold">{clue ? `«\u00a0${clue}\u00a0»` : clueInfo[i + 1].locked}</p>
                     </div>
                   </li>
                 ))}
               </ul>
-              <div className="flex shrink-0 flex-col items-center gap-4">
+              <div className="flex flex-col items-center gap-4">
                 <OrderLink>Réserve ta box</OrderLink>
                 <p className="text-sm font-extrabold">{formatPrice(box.priceXof)}, livraison comprise</p>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div id="lundi" className="relative flex flex-col gap-6 px-7 py-10 md:px-16">
-          <h2 className={`${eyebrow} text-amber`}>Ton lundi</h2>
-          <ol className="flex flex-col gap-6 md:flex-row md:justify-between">
-            {monday.map((step, i) => (
-              <li key={step.time} className="flex items-start gap-6 md:flex-1 md:last:flex-none">
-                <div>
+          <div id="lundi" className="w-full max-w-4xl rounded-[28px] bg-night/70 px-6 py-8">
+            <h2 className={`${eyebrow} text-amber`}>Ton lundi</h2>
+            <ol className="mt-6 grid gap-7 md:grid-cols-3">
+              {monday.map((step) => (
+                <li key={step.time}>
                   <p className={`font-display text-4xl leading-none ${step.color}`}>{step.time}</p>
-                  <p className="mt-2 max-w-60 leading-relaxed text-ash">{step.text}</p>
-                </div>
-                {i < monday.length - 1 && (
-                  <span aria-hidden="true" className="mx-auto hidden pt-1 text-3xl text-cream/30 md:block">
-                    →
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
+                  <p className="mx-auto mt-2 max-w-60 leading-relaxed text-ash">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -251,8 +252,18 @@ export default async function Home() {
         <WeekPanel clues={week?.clues ?? null} />
       </main>
 
-      <footer className={`${section} border-t border-hairline py-8 text-sm text-ash`}>
-        {box.name} · {box.city}
+      <footer className={`${section} pb-5`}>
+        <div className="flex flex-col items-center justify-between gap-2 rounded-[28px] bg-panel px-7 py-4 text-sm font-bold sm:flex-row sm:rounded-full">
+          <Link href="/compte" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            Mon compte
+          </Link>
+          <p className="text-ash">
+            © {now.getFullYear()} {box.name} · {box.city}
+          </p>
+          <Link href="/commander" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            Commander
+          </Link>
+        </div>
       </footer>
     </div>
   );

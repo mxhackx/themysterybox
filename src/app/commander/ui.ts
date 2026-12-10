@@ -1,4 +1,4 @@
 export const primaryButton =
-  "min-h-14 w-full cursor-pointer rounded-full bg-flame px-6 text-base font-extrabold text-night disabled:cursor-default disabled:bg-off disabled:text-muted";
+  "btn min-h-14 w-full bg-flame text-night";
 
 export const hint = "text-[13px] leading-relaxed text-ash";
