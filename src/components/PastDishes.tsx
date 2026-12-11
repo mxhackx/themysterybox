@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type PastDishCard = { id: number; day: string; dish: string; clue: string | null; photo: string | null };
 
-const PAUSE_MS = 5000;
+const PAUSE_MS = 200; // arrêt sur chaque plat
+const SLIDE_MS = 100; // durée du glissement
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const arrow = "pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full bg-night/80 pb-1 text-3xl leading-none hover:bg-night";
 
@@ -28,12 +29,36 @@ export function PastDishes({ dishes }: { dishes: PastDishCard[] }) {
   const many = dishes.length > 1;
   // Qui préfère moins de mouvement ne voit rien bouger sans l'avoir demandé.
   const playing = choice ?? !reduced;
+  const frame = useRef(0);
+  // Un rendu à l'arrivée : l'arrêt se compte à partir de la fin du glissement.
+  const [, setArrivals] = useState(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
+  // Le glissement « smooth » du navigateur a une durée imposée : on l'anime nous-mêmes.
   function show(target: number) {
     const list = track.current;
     if (!list) return;
-    const wrapped = (target + dishes.length) % dishes.length;
-    list.scrollTo({ left: wrapped * list.clientWidth, behavior: reduced ? "auto" : "smooth" });
+    const from = list.scrollLeft;
+    const to = ((target + dishes.length) % dishes.length) * list.clientWidth;
+    cancelAnimationFrame(frame.current);
+    if (reduced) {
+      list.scrollLeft = to;
+      return;
+    }
+    // L'accroche ramènerait chaque image intermédiaire : on la suspend le temps du trajet.
+    list.classList.remove("snap-x");
+    let start: number | undefined;
+    const step = (now: number) => {
+      start ??= now;
+      const done = Math.min(1, (now - start) / SLIDE_MS);
+      list.scrollLeft = from + (to - from) * (1 - (1 - done) ** 3);
+      if (done < 1) frame.current = requestAnimationFrame(step);
+      else {
+        list.classList.add("snap-x");
+        setArrivals((n) => n + 1);
+      }
+    };
+    frame.current = requestAnimationFrame(step);
   }
 
   useEffect(() => {
