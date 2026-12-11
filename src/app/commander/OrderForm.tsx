@@ -214,6 +214,7 @@ function Form({ week, closed, simulation, known }: Props) {
               ⚠ {failure}
             </p>
           )}
+          {current === 3 && <p className="mb-2 text-center text-[13px] text-ash">Une box payée n’est pas remboursée.</p>}
           <button type="submit" disabled={Boolean(blocked) || sending} className={primaryButton}>
             {action}
           </button>
