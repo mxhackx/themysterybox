@@ -30,12 +30,12 @@ function Order({ order }: { order: TeamOrder }) {
         )}
       </div>
       {order.delivered ? (
-        <p className="rounded-full bg-cream px-4 py-2 text-sm font-extrabold text-night">Livrée ✓</p>
+        <p className="rounded-full bg-[#dcfce7] px-4 py-2 text-sm font-extrabold text-[#166534]">Livrée ✓</p>
       ) : (
         <ActionForm action={deliver} className="flex max-w-56 flex-wrap items-center gap-2">
           <input type="hidden" name="orderId" value={order.id} />
           <input name="code" inputMode="numeric" pattern="\d{4}" maxLength={4} required aria-label={`Code de ${order.name}`} placeholder="Code" className="min-h-11 w-24 rounded-xl border border-line bg-night px-3 text-center font-extrabold tracking-widest" />
-          <button type="submit" className="btn min-h-11">
+          <button type="submit" className="btn min-h-11 bg-cream text-night">
             Valider
           </button>
         </ActionForm>
@@ -57,7 +57,7 @@ export function OrderList({ data, slotId }: { data: Dashboard; slotId: number })
               href={`/equipe?semaine=${data.week.id}&creneau=${slot.id}`}
               scroll={false}
               aria-current={on ? "true" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-extrabold ${on ? "border-cream bg-cream text-night" : "border-line"}`}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-extrabold ${on ? "border-cream bg-cream text-night" : "border-hairline"}`}
             >
               {slot.time} · {data.orders.filter((o) => o.slotId === slot.id).length}
             </Link>

@@ -335,3 +335,29 @@ body {
   background-image: url("/motif.svg");
   background-size: 480px;
 }
+
+/* Espace équipe : fond blanc. Mêmes classes que le site, seules les couleurs changent. */
+:root:has(.admin) {
+  color-scheme: light;
+  --color-night: #ffffff;
+  --color-panel: #ffffff;
+  --color-cream: #18181b;
+  --color-ash: #52525b;
+  --color-muted: #6b6b73;
+  --color-line: #8a8a93;
+  --color-hairline: #e4e4e7;
+  --color-off: #e4e4e7;
+  --color-flame: #c2410c;
+  --color-amber: #92400e;
+  --color-red: #c81e2e;
+}
+
+/* Un tableau de bord se lit : titres en Manrope, boutons sans gros contour. */
+.admin .font-display {
+  font-family: var(--font-sans);
+  font-weight: 800;
+}
+.admin .btn {
+  border-width: 0;
+  border-radius: 12px;
+}
