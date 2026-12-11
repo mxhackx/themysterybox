@@ -58,7 +58,7 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
         <div className="flex flex-col gap-4">
           <h1 className={heading}>C’est réservé.</h1>
           <RevealBox clue={order.clue}>
-            <div className="w-full animate-appear rounded-2xl bg-cream p-5 text-center text-night">
+            <div className="w-full animate-appear rounded-2xl border border-hairline bg-night p-5 text-center shadow-xl">
               <p className="text-[13px] font-extrabold">
                 {order.quantity} box · {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
               </p>

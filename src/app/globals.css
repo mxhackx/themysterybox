@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
-/* Version terracotta : deux aplats alternés (terracotta et brun) et du crème. */
+/* Blanc, encre noire, et des accents rouge, rose, violet et bleu. */
 @theme {
-  --color-clay: #9c5436;
-  --color-night: #4e2a1d;
-  --color-wine: #5c3122;
-  --color-dusk: #3b1f15;
-  --color-panel: #623626;
-  --color-line: #a97f69;
-  --color-hairline: #7a4a37;
-  --color-cream: #f4e6d2;
-  --color-ash: #e5d0bb;
-  --color-muted: #cfb2a0;
-  --color-off: #704635;
-  --color-red: #ffab8f;
-  --color-crimson: #9c5436;
-  --color-garnet: #7d3f28;
-  --color-flame: #f6ad76;
-  --color-amber: #ffd199;
+  --color-night: #ffffff;
+  --color-wine: #fdf2f8;
+  --color-dusk: #faf5ff;
+  --color-panel: #ffffff;
+  --color-line: #8f8a99;
+  --color-hairline: #ebe7f0;
+  --color-cream: #121014;
+  --color-ash: #3f3b47;
+  --color-muted: #6a6573;
+  --color-off: #f1eef5;
+  --color-red: #be123c;
+  --color-crimson: #be123c;
+  --color-garnet: #9d174d;
+  --color-flame: #be185d;
+  --color-amber: #6d28d9;
   --color-violet: #7c3aed;
+  --color-azure: #1d4ed8;
 
   --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-float: float 4s ease-in-out infinite alternate;
@@ -252,16 +252,27 @@
 
 @theme inline {
   --font-sans: var(--font-manrope), system-ui, sans-serif;
-  --font-display: var(--font-gasoek), Impact, sans-serif;
+  --font-display: var(--font-script), cursive;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   background: var(--color-night);
   color: var(--color-cream);
+}
+
+@layer base {
+  .font-display {
+    font-size-adjust: 0.5;
+  }
+}
+
+/* Les boucles de la manuscrite demandent de l'air entre les lignes. */
+.font-display {
+  line-height: 1.28;
 }
 
 /* Dans « base » pour que les champs à simple ligne puissent le retirer. */
@@ -300,20 +311,19 @@ body {
   }
 }
 
-/* Pilule à large contour crème. */
+/* Pilule : le bouton principal porte le dégradé de la marque. */
 @utility btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding-inline: 1.75rem;
-  border: 3px solid var(--color-cream);
+  border: 1px solid transparent;
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 800;
   text-align: center;
   cursor: pointer;
-  transition:
-    translate 0.15s ease;
+  transition: translate 0.15s ease;
 
   &:hover {
     translate: 0 -2px;
@@ -324,36 +334,17 @@ body {
   &:disabled {
     cursor: default;
     translate: none;
-    border-color: var(--color-line);
+    background-image: none;
+    border-color: var(--color-hairline);
     background-color: var(--color-off);
     color: var(--color-muted);
   }
 }
 
-/* Motif géométrique en filigrane sur les aplats. */
-@utility motif {
-  background-image: url("/motif.svg");
-  background-size: 480px;
+.btn.bg-flame:not(:disabled) {
+  background-image: linear-gradient(100deg, #be123c, #be185d 45%, #6d28d9);
 }
 
-/* Espace équipe : fond blanc. Mêmes classes que le site, seules les couleurs changent. */
-:root:has(.admin),
-:root:has(.paper) {
-  color-scheme: light;
-  --color-night: #ffffff;
-  --color-panel: #ffffff;
-  --color-cream: #18181b;
-  --color-ash: #52525b;
-  --color-muted: #6b6b73;
-  --color-line: #8a8a93;
-  --color-hairline: #e4e4e7;
-  --color-off: #e4e4e7;
-  --color-flame: #a34a1c; /* marron orange des boutons */
-  --color-amber: #92400e;
-  --color-red: #c81e2e;
-}
-
-/* Un tableau de bord se lit : titres en Manrope, boutons sans gros contour. */
 /* Facture imprimée : marges de page et couleurs conservées. */
 .paper {
   print-color-adjust: exact;
@@ -363,10 +354,13 @@ body {
 }
 
 .admin .font-display {
+  line-height: 1.2;
   font-family: var(--font-sans);
   font-weight: 800;
 }
 .admin .btn {
-  border-width: 0;
   border-radius: 12px;
+}
+.admin .btn.bg-flame:not(:disabled) {
+  background-image: none;
 }

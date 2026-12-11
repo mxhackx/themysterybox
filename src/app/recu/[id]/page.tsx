@@ -28,7 +28,7 @@ export default async function ReceiptPage({ params }: PageProps<"/recu/[id]">) {
       <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
         Accueil
       </Link>
-      <div className="rounded-3xl bg-cream p-6 text-night">
+      <div className="rounded-3xl border border-hairline bg-night p-6 shadow-xl">
         <p className="text-sm font-extrabold">{box.name}</p>
         <h1 className="mt-3 font-display text-3xl">{receipt.delivered ? "Box livrée." : "C’est réservé."}</h1>
         <p className="mt-2">{receipt.name}</p>
@@ -41,7 +41,7 @@ export default async function ReceiptPage({ params }: PageProps<"/recu/[id]">) {
           ))}
         </dl>
         {!receipt.delivered && (
-          <div className="mt-6 border-t-2 border-dashed border-night/30 pt-4 text-center">
+          <div className="mt-6 border-t-2 border-dashed border-line pt-4 text-center">
             <p className="text-sm font-bold">Code à donner au livreur</p>
             <p className="text-5xl font-extrabold tracking-[0.2em]">{receipt.code}</p>
           </div>

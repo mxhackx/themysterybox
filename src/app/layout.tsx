@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Gasoek_One, Manrope } from "next/font/google";
+import { Manrope, Parisienne } from "next/font/google";
 import { connection } from "next/server";
 import { box } from "@/config/box";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
-const gasoek = Gasoek_One({ variable: "--font-gasoek", weight: "400", subsets: ["latin"] });
+const script = Parisienne({ variable: "--font-script", weight: "400", subsets: ["latin"] });
 
 const description = `Un plat secret chaque semaine, livré chaud à ${box.city}. Réserve ta box en ligne.`;
 
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: "fr_FR", siteName: box.name, title: box.name, description },
 };
 
-export const viewport: Viewport = { themeColor: "#9c5436", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };
 
 export default async function RootLayout({ children, modal }: LayoutProps<"/">) {
   // Rendu à chaque requête : le nonce de la CSP ne peut pas être pré-généré.
   await connection();
 
   return (
-    <html lang="fr" className={`${manrope.variable} ${gasoek.variable} antialiased`}>
+    <html lang="fr" className={`${manrope.variable} ${script.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col font-sans">
         {children}
         {modal}

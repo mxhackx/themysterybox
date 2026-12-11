@@ -30,7 +30,7 @@ export function Countdown({ closesAt, now }: { closesAt: number; now: number }) 
         {parts.map((part) => (
           <div key={part.label} className="flex w-14 flex-col-reverse sm:w-18 items-center rounded-2xl border border-cream/15 bg-night/60 py-2">
             <dt className="text-[11px] font-bold text-ash uppercase">{part.label}</dt>
-            <dd className="font-display text-2xl text-amber tabular-nums">{String(part.value).padStart(2, "0")}</dd>
+            <dd className="text-2xl font-extrabold text-amber tabular-nums">{String(part.value).padStart(2, "0")}</dd>
           </div>
         ))}
       </dl>

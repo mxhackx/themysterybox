@@ -7,12 +7,12 @@ import { useState } from "react";
 const sparks = [
   "[--x:-9rem] [--y:-6rem] bg-amber",
   "[--x:-6rem] [--y:-11rem] bg-flame",
-  "[--x:-2rem] [--y:-13rem] bg-cream",
+  "[--x:-2rem] [--y:-13rem] bg-pink-500",
   "[--x:3rem] [--y:-12rem] bg-amber",
   "[--x:7rem] [--y:-9rem] bg-flame",
   "[--x:10rem] [--y:-4rem] bg-amber",
   "[--x:-10rem] [--y:-1rem] bg-flame",
-  "[--x:9rem] [--y:1rem] bg-cream",
+  "[--x:9rem] [--y:1rem] bg-pink-500",
   "[--x:-4rem] [--y:-8rem] bg-violet",
   "[--x:5rem] [--y:-7rem] bg-violet",
 ];
@@ -54,9 +54,9 @@ export function RevealBox({ clue, children }: { clue: string | null; children: R
 
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           {steam.map((puff) => (
-            <span key={puff} className={`absolute top-[34%] animate-steam rounded-full bg-radial from-cream/60 to-transparent to-70% opacity-0 ${puff}`} />
+            <span key={puff} className={`absolute top-[34%] animate-steam rounded-full bg-radial from-violet-300/60 to-transparent to-70% opacity-0 ${puff}`} />
           ))}
-          <span className={`${centered} size-80 animate-flash bg-radial from-cream via-amber/70 to-transparent to-70% opacity-0`} />
+          <span className={`${centered} size-80 animate-flash bg-radial from-white via-pink-300/70 to-transparent to-70% opacity-0`} />
           <span className={`${centered} size-52 animate-ring border-4 border-amber opacity-0`} />
           {sparks.map((spark) => (
             <span key={spark} className={`absolute top-[60%] left-1/2 size-2.5 animate-spark rounded-full opacity-0 ${spark}`} />
@@ -64,12 +64,12 @@ export function RevealBox({ clue, children }: { clue: string | null; children: R
         </div>
 
         {clue ? (
-          <div className="absolute inset-x-2 top-0 animate-clue rounded-3xl bg-cream p-5 text-center text-night shadow-[0_18px_40px_rgb(0_0_0/0.55)]">
+          <div className="absolute inset-x-2 top-0 animate-clue rounded-3xl border border-hairline bg-night p-5 text-center shadow-[0_18px_40px_rgb(76_29_149/0.18)]">
             <p className="text-[13px] font-extrabold text-crimson uppercase">Indice 2</p>
             <p className="mt-2 font-display text-xl leading-snug">« {clue} »</p>
           </div>
         ) : (
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 animate-clue text-center font-display text-[9rem] leading-none text-cream">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 animate-clue text-center font-display text-[9rem] leading-none text-violet">
             ?
           </span>
         )}

@@ -36,7 +36,7 @@ const clueInfo = [
   { locked: "30 min avant ta livraison, quand ta commande est payée.", color: "bg-amber text-night" },
 ];
 
-const navLink = "inline-flex min-h-11 items-center font-display text-[15px] uppercase hover:text-amber";
+const navLink = "inline-flex min-h-11 items-center text-sm font-extrabold hover:text-amber";
 const section = "w-full px-6 md:px-10";
 const heroTitle = "font-display text-[clamp(2.4rem,5.4vw,6.5rem)] leading-[1.08]";
 const eyebrow = "text-[13px] font-extrabold uppercase";
@@ -70,7 +70,7 @@ function Header({ hasWeek, account, weekday }: { hasWeek: boolean; account: Acco
           </span>
         </Link>
         {/* Sur les très petits écrans, le bouton du hero suffit. */}
-        <Link href="/commander" className="btn min-h-11 max-[379px]:hidden">
+        <Link href="/commander" className="btn min-h-11 border-cream max-[379px]:hidden">
           Commander
         </Link>
       </div>
@@ -81,8 +81,8 @@ function Header({ hasWeek, account, weekday }: { hasWeek: boolean; account: Acco
 function Glow() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <div className="absolute -top-1/3 -left-1/4 size-[45rem] animate-drift bg-radial from-crimson/40 to-transparent to-70%" />
-      <div className="absolute -right-1/4 -bottom-1/3 size-[40rem] animate-drift bg-radial from-flame/30 to-transparent to-70% [animation-delay:-7s]" />
+      <div className="absolute -top-1/3 -left-1/4 size-[45rem] animate-drift bg-radial from-pink-400/30 to-transparent to-70%" />
+      <div className="absolute -right-1/4 -bottom-1/3 size-[40rem] animate-drift bg-radial from-blue-400/25 to-transparent to-70% [animation-delay:-7s]" />
     </div>
   );
 }
@@ -105,8 +105,7 @@ function WeekPanel({ open, mine, price, words }: PanelProps) {
     : clueInfo.map((info) => info.locked);
   return (
     <section className={`${section} pt-16 pb-6 md:pb-10`}>
-      <div className="relative overflow-hidden rounded-[36px] bg-clay">
-        <div aria-hidden="true" className="motif absolute inset-0" />
+      <div className="relative overflow-hidden rounded-[36px] border border-hairline bg-linear-to-br from-sky-50 via-violet-50 to-rose-50">
         {/* Objets flottants, sur les côtés quand il y a la place. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
           <div className="absolute top-16 -left-16 size-72 -rotate-12 xl:-left-6 xl:size-80">
@@ -115,7 +114,7 @@ function WeekPanel({ open, mine, price, words }: PanelProps) {
               <img src="/3d/lid.webp" alt="" width={900} height={900} loading="lazy" className="absolute inset-0 size-full -translate-x-[6%] -translate-y-[18%] -rotate-12" />
             </div>
           </div>
-          <span className="absolute top-20 right-4 font-display text-[15rem] leading-none text-cream xl:right-16 xl:text-[20rem]">
+          <span className="absolute top-20 right-4 font-display text-[15rem] leading-none text-violet xl:right-16 xl:text-[20rem]">
             ?
           </span>
         </div>
@@ -143,7 +142,7 @@ function WeekPanel({ open, mine, price, words }: PanelProps) {
                       </span>
                     )}
                     <div className={clue ? "pl-2" : ""}>
-                      <h3 className="font-display text-base">Indice {i + 2}</h3>
+                      <h3 className="text-base font-extrabold">Indice {i + 2}</h3>
                       <p className="text-sm font-bold">{clue ? `«\u00a0${clue}\u00a0»` : locked[i + 1]}</p>
                     </div>
                   </li>
@@ -163,7 +162,7 @@ function WeekPanel({ open, mine, price, words }: PanelProps) {
             <ol className="mt-6 grid gap-7 md:grid-cols-3">
               {deliveryDay(words).map((step) => (
                 <li key={step.time}>
-                  <p className={`font-display text-4xl leading-none ${step.color}`}>{step.time}</p>
+                  <p className={`text-4xl leading-none font-extrabold ${step.color}`}>{step.time}</p>
                   <p className="mx-auto mt-2 max-w-60 leading-relaxed text-ash">{step.text}</p>
                 </li>
               ))}
@@ -252,7 +251,7 @@ export default async function Home() {
           header={<Header hasWeek={Boolean(week ?? mine)} account={account} weekday={words.weekday} />}
           slides={[
             {
-              tone: "motif bg-clay",
+              tone: "bg-linear-to-br from-rose-50 via-white to-violet-100",
               background: <Glow />,
               content: (
                 <div className="grid w-full grid-cols-1 items-center gap-2 p-3 sm:p-5 md:grid-cols-2">
@@ -275,7 +274,7 @@ export default async function Home() {
               ),
             },
             {
-              tone: "motif bg-clay",
+              tone: "bg-linear-to-br from-rose-50 via-white to-violet-100",
               content: (
                 <div className="grid w-full items-center gap-4 px-7 py-10 md:grid-cols-[1.7fr_1fr] md:px-14 md:py-8 xl:px-20 2xl:px-28 2xl:py-20">
                   <div className="flex min-w-0 flex-col items-center gap-6 text-center md:text-left">
@@ -291,7 +290,7 @@ export default async function Home() {
                   </div>
                   <span
                     aria-hidden="true"
-                    className="order-first text-center font-display text-[9rem] leading-none text-cream md:order-none md:text-[16rem] xl:text-[24rem]"
+                    className="order-first text-center font-display text-[9rem] leading-none text-flame md:order-none md:text-[16rem] xl:text-[24rem]"
                   >
                     ?
                   </span>
@@ -304,9 +303,9 @@ export default async function Home() {
 
       <main>
         <section id="chef" aria-labelledby="chef-titre" className={`${section} pt-16`}>
-          <div className="grid overflow-hidden rounded-[36px] bg-garnet md:grid-cols-2">
+          <div className="grid overflow-hidden rounded-[36px] border border-hairline bg-linear-to-br from-violet-50 to-rose-50 md:grid-cols-2">
             <div className="relative aspect-[4/5] md:aspect-auto md:min-h-[36rem]">
-              <img src={chefPhotoUrl(chef)} alt="" width={900} height={1350} loading="lazy" className={"absolute inset-0 size-full object-cover object-[50%_20%] sepia-[0.35]"} />
+              <img src={chefPhotoUrl(chef)} alt="" width={900} height={1350} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_20%]" />
             </div>
             <div className="flex flex-col items-center justify-center gap-5 px-6 py-10 text-center md:items-start md:px-12 md:text-left xl:px-20">
               <p className={`${eyebrow} text-amber`}>Le chef</p>
