@@ -34,7 +34,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 const VIEWS = [
   { id: "commandes", label: "Commandes" },
   { id: "semaine", label: "La semaine" },
-  { id: "remboursements", label: "Remboursements" },
+  { id: "remboursements", label: "Paiements sans box" },
   { id: "chef", label: "Le chef" },
 ] as const;
 
@@ -144,12 +144,12 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
         )}
 
         {data && view === "remboursements" && (
-          <section aria-label="À rembourser" className={`${panel} max-w-2xl`}>
+          <section aria-label="Paiements sans box" className={`${panel} max-w-2xl`}>
             {data.refunds.length === 0 ? (
-              <p className="text-ash">Rien à rembourser pour cette semaine.</p>
+              <p className="text-ash">Aucun pour cette semaine.</p>
             ) : (
               <>
-                <p className="text-sm text-ash">Paiements reçus sans place disponible. À rembourser depuis FeexPay.</p>
+                <p className="text-sm text-ash">Ces clients ont payé après la libération de leur place : ils n’auront pas de box. Rends-leur l’argent depuis FeexPay.</p>
                 <ul className="flex flex-col">
                   {data.refunds.map((r) => (
                     <li key={r.id} className="flex flex-wrap justify-between gap-2 border-t border-hairline py-3">

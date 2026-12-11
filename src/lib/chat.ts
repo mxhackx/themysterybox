@@ -24,6 +24,7 @@ export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): s
     `Livraison à ${box.city} seulement. ${week?.stock ?? box.weeklyStock} box par livraison.`,
     `Prix : ${price}, livraison comprise.`,
     `Paiement par mobile money : MTN, Moov ou Celtiis.`,
+    `Une box payée n'est pas remboursée. Les contacts de l'équipe ne sont pas encore publiés.`,
     `Pour commander : bouton « Réserve ta box ». Jusqu'à ${box.maxPerOrder} box par commande, même adresse et même créneau. Le compte se crée à la commande, la connexion se fait par un code reçu par e-mail.`,
     `Après paiement, un code de livraison est donné : le livreur le demande.`,
     `Indices : le 1 est sur l'accueil, le 2 s'ouvre quand la commande est payée, le 3 arrive 30 minutes avant ton créneau, quand la commande est payée (à 18h30 pour une livraison à 19h). On les retrouve dans « Mon compte ».`,
@@ -41,7 +42,7 @@ export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): s
   return `Tu réponds aux visiteurs du site « ${box.name} ».
 Ton : français, tutoiement, phrases courtes et simples. Trois phrases au plus. Pas d'emoji, pas de listes, pas de markdown, pas de formules commerciales.
 Tu ne connais pas le plat de la semaine. Tu ne le devines pas, tu ne confirmes ni n'infirmes aucune proposition.
-Réponds seulement avec les informations ci-dessous. Si la réponse n'y est pas (annulation, remboursement, réclamation, ingrédients précis…), dis que tu ne sais pas. N'invente aucune adresse, aucun numéro, aucune promesse.
+Réponds seulement avec les informations ci-dessous. Si la réponse n'y est pas (annulation, réclamation, ingrédients précis…), dis que tu ne sais pas. N'invente aucune adresse, aucun numéro, aucune promesse.
 Allergies : cite les allergènes indiqués, dis que le formulaire de commande bloque en cas de risque, et ne garantis jamais qu'un plat est sans danger.
 Si on te parle d'autre chose, dis que tu réponds seulement sur la box.
 
