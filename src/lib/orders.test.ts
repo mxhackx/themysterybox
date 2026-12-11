@@ -101,6 +101,11 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     expect(Number(b!.invoice.slice(-5))).toBe(Number(a!.invoice.slice(-5)) + 1);
   });
 
+  it("n'envoie pas une seconde demande de paiement sur un numéro déjà sollicité", async () => {
+    await reserved(1, { payPhone: "0197999999" });
+    expect(await reserve(2, { payPhone: "0197999999" })).toEqual({ ok: false, error: "pending" });
+  });
+
   it("ferme à 12h30 pile", async () => {
     expect((await reserve(1, {}, new Date(cutoff.getTime() - 1))).ok).toBe(true);
     expect(await reserve(2, {}, cutoff)).toEqual({ ok: false, error: "closed" });

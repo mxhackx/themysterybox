@@ -1,8 +1,7 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { clientIpHash } from "@/lib/client-ip";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { attachOrder } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { FeexpayError } from "@/lib/feexpay";
@@ -30,8 +29,7 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
   const input = parseOrderInput(raw);
   if (!input) return { ok: false, error: "invalid" };
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  const ipHash = createHash("sha256").update(`${input.weekId}:${ip}`).digest("hex");
+  const ipHash = await clientIpHash(input.weekId);
   const now = new Date();
 
   const reservation = await createReservation(db, input, { now, ipHash, provider: provider.name });

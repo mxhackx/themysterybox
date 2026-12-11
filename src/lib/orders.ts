@@ -164,11 +164,11 @@ export async function createReservation(
 
     const pending = await client.query(
       `select
-         count(*) filter (where c.telephone = $1)::int as phone,
+         count(*) filter (where c.telephone = $1 or o.numero_paiement = $4)::int as phone,
          count(*) filter (where o.ip_hash = $2)::int as ip
        from orders o join customers c on c.id = o.customer_id
        where o.statut = 'en_attente' and o.expire_a > $3`,
-      [input.phone, ipHash, now],
+      [input.phone, ipHash, now, input.payPhone ?? input.phone],
     );
     if (pending.rows[0].phone > 0) return refuse("pending");
     if (pending.rows[0].ip >= MAX_PENDING_PER_IP) return refuse("too_many");

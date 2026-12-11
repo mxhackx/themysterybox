@@ -1,8 +1,7 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { clientIpHash } from "@/lib/client-ip";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { SendCodeResult } from "@/app/compte/actions";
@@ -29,8 +28,7 @@ export async function sendTeamCode(email: unknown): Promise<SendCodeResult> {
   if (!db || !mailer) return { ok: false, error: "unavailable" };
   if (typeof email !== "string" || email.length > 254 || !email.includes("@")) return { ok: false, error: "invalid" };
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  const ipHash = createHash("sha256").update(`equipe:${ip}`).digest("hex");
+  const ipHash = await clientIpHash("equipe");
   const code = await issueCode(db, key(email), ipHash, new Date());
   if (!code) return { ok: false, error: "wait" };
 
