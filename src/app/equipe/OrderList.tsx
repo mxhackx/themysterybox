@@ -7,15 +7,16 @@ import { deliver, moveStage } from "./actions";
 const phone = (digits: string) => digits.replace(/(\d{2})(?=\d)/g, "$1 ");
 const boxes = (orders: TeamOrder[]) => orders.reduce((sum, o) => sum + o.quantity, 0);
 
-const back = "min-h-11 cursor-pointer rounded-xl px-2 text-sm font-bold text-muted underline";
+const chip = "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold hover:bg-hairline";
+const action = "min-h-11 cursor-pointer rounded-xl bg-flame px-3 text-sm font-extrabold text-night disabled:opacity-50";
 
-function Move({ order, stage, label, className }: { order: TeamOrder; stage: number; label: string; className: string }) {
+function Move({ order, stage, label, className, children }: { order: TeamOrder; stage: number; label: string; className: string; children: React.ReactNode }) {
   return (
     <ActionForm action={moveStage} className="contents">
       <input type="hidden" name="orderId" value={order.id} />
       <input type="hidden" name="stage" value={stage} />
       <button type="submit" aria-label={`${label} : ${order.name}`} className={className}>
-        {label}
+        {children}
       </button>
     </ActionForm>
   );
@@ -24,53 +25,72 @@ function Move({ order, stage, label, className }: { order: TeamOrder; stage: num
 function Order({ order, time }: { order: TeamOrder; time: string }) {
   const { position, stage } = order;
   return (
-    <li className="flex flex-col gap-1 rounded-2xl border border-hairline bg-night p-3">
-      <p className="font-extrabold">
-        {order.name} <span className="text-amber">· {order.quantity} box</span>
+    <li className="relative flex flex-col gap-2 rounded-xl border border-hairline bg-night p-3 shadow-xs">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 leading-tight font-extrabold break-words">{order.name}</p>
+        <p className="shrink-0 rounded-md bg-hairline px-2 py-0.5 text-[13px] font-extrabold">{time}</p>
+      </div>
+      <p className="text-[13px] leading-snug break-words text-ash">
+        <strong className="text-amber">{order.quantity} box</strong> · {order.address}
       </p>
-      <p className="text-sm font-extrabold">{time}</p>
-      <p className="text-sm break-words text-ash">{order.address}</p>
-      <p className="flex flex-wrap gap-x-4 text-sm font-bold">
-        <a href={`tel:+229${order.phone}`} className="inline-flex min-h-11 items-center underline">
-          {phone(order.phone)}
-        </a>
-        {position && (
-          <a href={`https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">
-            Voir sur la carte
-          </a>
-        )}
-      </p>
-      <p className="flex gap-4 text-sm font-bold">
-        <a href={receiptPath(order.id)} target="_blank" rel="noopener" aria-label={`Reçu de ${order.name}`} className="inline-flex min-h-11 items-center underline">
-          Reçu
-        </a>
-        <a href={invoicePath(order.id)} target="_blank" rel="noopener" aria-label={`Facture de ${order.name}`} className="inline-flex min-h-11 items-center underline">
-          Facture
-        </a>
-      </p>
-      {order.allergies.length > 0 && <p className="text-sm text-amber">Allergies : {order.allergies.join(", ")}</p>}
+      {order.allergies.length > 0 && (
+        <p className="w-fit rounded-md bg-amber/10 px-2 py-0.5 text-[13px] font-bold break-words text-amber">Allergies : {order.allergies.join(", ")}</p>
+      )}
       {order.danger && (
-        <p role="alert" className="border-l-4 border-red pl-3 text-sm font-extrabold">
+        <p role="alert" className="border-l-4 border-red pl-2 text-[13px] font-extrabold">
           ⚠ La box contient un de ses allergènes : appelle avant de livrer.
         </p>
       )}
 
+      <div className="-mx-2 -my-1 flex flex-wrap items-center">
+        <a href={`tel:+229${order.phone}`} className={chip}>
+          {phone(order.phone)}
+        </a>
+        {position && (
+          <a href={`https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`} target="_blank" rel="noreferrer" className={`${chip} underline`}>
+            Carte
+          </a>
+        )}
+        {/* Documents : utiles de temps en temps, rangés pour ne pas charger la carte. */}
+        <details className="ml-auto text-right open:w-full">
+          <summary aria-label={`Documents de ${order.name}`} className={`${chip} cursor-pointer list-none text-muted [&::-webkit-details-marker]:hidden`}>
+            •••
+          </summary>
+          <div className="flex justify-end gap-1">
+            <a href={receiptPath(order.id)} target="_blank" rel="noopener" aria-label={`Reçu de ${order.name}`} className={`${chip} underline`}>
+              Reçu
+            </a>
+            <a href={invoicePath(order.id)} target="_blank" rel="noopener" aria-label={`Facture de ${order.name}`} className={`${chip} underline`}>
+              Facture
+            </a>
+          </div>
+        </details>
+      </div>
+
       {stage === DELIVERED ? (
-        <p className="self-start rounded-full bg-[#dcfce7] px-3 py-1 text-sm font-extrabold text-[#166534]">Livrée ✓</p>
+        <p className="w-fit rounded-full bg-[#dcfce7] px-3 py-1 text-[13px] font-extrabold text-[#166534]">Livrée ✓</p>
       ) : (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {stage < DELIVERED - 1 ? (
-            <Move order={order} stage={stage + 1} label={STAGES[stage + 1]} className="btn min-h-11 bg-flame text-night" />
-          ) : (
-            <ActionForm action={deliver} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="orderId" value={order.id} />
-              <input name="code" inputMode="numeric" pattern="\d{4}" maxLength={4} required aria-label={`Code de ${order.name}`} placeholder="Code" className="min-h-11 w-24 rounded-xl border border-line bg-night px-3 text-center font-extrabold tracking-widest" />
-              <button type="submit" className="btn min-h-11 bg-flame text-night">
-                Valider
-              </button>
-            </ActionForm>
+        <div className="flex items-start gap-2">
+          {stage > 0 && (
+            <Move order={order} stage={stage - 1} label="Retour" className="min-h-11 w-11 shrink-0 cursor-pointer rounded-xl border border-hairline font-extrabold text-muted">
+              ←
+            </Move>
           )}
-          {stage > 0 && <Move order={order} stage={stage - 1} label="Retour" className={back} />}
+          <div className="min-w-0 flex-1">
+            {stage < DELIVERED - 1 ? (
+              <Move order={order} stage={stage + 1} label={STAGES[stage + 1]} className={`${action} w-full`}>
+                {STAGES[stage + 1]} →
+              </Move>
+            ) : (
+              <ActionForm action={deliver} className="flex flex-wrap gap-2">
+                <input type="hidden" name="orderId" value={order.id} />
+                <input name="code" inputMode="numeric" pattern="\d{4}" maxLength={4} required aria-label={`Code de ${order.name}`} placeholder="Code" className="min-h-11 w-0 min-w-16 flex-1 rounded-xl border border-line bg-night px-2 text-center font-extrabold tracking-widest" />
+                <button type="submit" className={action}>
+                  Valider
+                </button>
+              </ActionForm>
+            )}
+          </div>
         </div>
       )}
     </li>
@@ -88,7 +108,7 @@ export function OrderList({ data, slotId }: { data: Dashboard; slotId: number | 
 
   return (
     <>
-      <nav aria-label="Créneaux" className="flex flex-wrap gap-2">
+      <nav aria-label="Créneaux" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-hairline bg-night p-1">
         {filters.map((filter) => {
           const on = filter.id === slotId;
           return (
@@ -97,27 +117,30 @@ export function OrderList({ data, slotId }: { data: Dashboard; slotId: number | 
               href={`/equipe?semaine=${data.week.id}${filter.id ? `&creneau=${filter.id}` : ""}`}
               scroll={false}
               aria-current={on ? "true" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-extrabold ${on ? "border-flame bg-flame text-night" : "border-hairline"}`}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-extrabold ${on ? "bg-flame text-night" : "hover:bg-hairline"}`}
             >
-              {filter.label} · {filter.count}
+              {filter.label}
+              <span className={on ? "opacity-80" : "text-muted"}>{filter.count}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Les colonnes se font défiler de côté sur téléphone ; sur grand écran, chacune défile seule. */}
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0 xl:grid xl:h-[calc(100dvh-17rem)] xl:min-h-96 xl:grid-cols-4 xl:overflow-visible xl:pb-0">
         {STAGES.map((title, stage) => {
           const column = orders
             .filter((o) => o.stage === stage)
             .sort((a, b) => (times.get(a.slotId) ?? "").localeCompare(times.get(b.slotId) ?? ""));
           return (
-            <section key={title} aria-label={title} className="flex flex-col gap-3 rounded-2xl bg-hairline/50 p-3">
-              <h2 className="flex items-baseline justify-between gap-2 text-sm font-extrabold">
-                {title} <span className="text-muted">{boxes(column)} box</span>
+            <section key={title} aria-label={title} className="flex w-[82%] shrink-0 snap-start flex-col rounded-2xl bg-hairline/60 sm:w-72 xl:min-h-0 xl:w-auto">
+              <h2 className="flex items-baseline justify-between gap-2 px-3 py-3 text-sm font-extrabold">
+                {title} <span className="rounded-full bg-night px-2 text-[13px] text-muted">{boxes(column)}</span>
               </h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-2 px-2 pb-2 xl:min-h-0 xl:overflow-y-auto">
                 {column.map((order) => (
                   <Order key={order.id} order={order} time={times.get(order.slotId) ?? ""} />
                 ))}
+                {column.length === 0 && <li className="px-1 pb-2 text-[13px] text-muted">Rien ici.</li>}
               </ul>
             </section>
           );
