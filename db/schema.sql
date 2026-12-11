@@ -150,3 +150,8 @@ alter table weeks add column if not exists photo_version integer not null defaul
 
 -- Présentation du chef ; vide, l'accueil affiche le texte par défaut.
 alter table chef add column if not exists presentation text not null default '';
+
+-- Numéro de facture, donné au paiement, dans l'ordre.
+create sequence if not exists factures;
+alter table orders add column if not exists facture integer unique;
+update orders set facture = nextval('factures') where facture is null and statut in ('paye', 'livre');

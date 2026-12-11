@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { invoicePath, receiptPath } from "@/lib/receipt";
 import { DELIVERED, STAGES, type Dashboard, type TeamOrder } from "@/lib/team";
 import { ActionForm } from "./ActionForm";
 import { deliver, moveStage } from "./actions";
@@ -38,6 +39,14 @@ function Order({ order, time }: { order: TeamOrder; time: string }) {
             Voir sur la carte
           </a>
         )}
+      </p>
+      <p className="flex gap-4 text-sm font-bold">
+        <a href={receiptPath(order.id)} target="_blank" rel="noopener" aria-label={`Reçu de ${order.name}`} className="inline-flex min-h-11 items-center underline">
+          Reçu
+        </a>
+        <a href={invoicePath(order.id)} target="_blank" rel="noopener" aria-label={`Facture de ${order.name}`} className="inline-flex min-h-11 items-center underline">
+          Facture
+        </a>
       </p>
       {order.allergies.length > 0 && <p className="text-sm text-amber">Allergies : {order.allergies.join(", ")}</p>}
       {order.danger && (

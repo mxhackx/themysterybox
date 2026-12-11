@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { RevealBox } from "@/components/RevealBox";
 import { formatDay, formatPrice } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
+import { receiptPath } from "@/lib/receipt";
 import { checkOrder, simulatePayment } from "./actions";
 import { hint, primaryButton } from "./ui";
 
@@ -66,6 +67,10 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
             </div>
           </RevealBox>
           <p className="text-sm font-bold">Indice 3 à {order.clue3At}, dans « Mon compte ».</p>
+          {/* Nouvel onglet : le ticket reste affiché. */}
+          <a href={receiptPath(orderId)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center self-start font-extrabold underline underline-offset-4">
+            Voir mon reçu
+          </a>
           <p className={hint}>Fais une capture de cet écran pour garder ton code et ton indice.</p>
         </div>
         <button type="button" onClick={onDone} className={`${primaryButton} shrink-0`}>

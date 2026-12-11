@@ -7,6 +7,8 @@ import {
   type Transaction,
 } from "./feexpay";
 import { getMailer } from "./mailer";
+import { receiptPath } from "./receipt";
+import { siteUrl } from "./site";
 import { clue3Time, recordPaymentResult, type PaymentOutcome, type PaymentResult } from "./orders";
 
 export type PaymentProvider = {
@@ -52,7 +54,7 @@ export async function setPaymentReference(db: Pool, provider: string, orderId: s
 
 async function sendReceipt(db: Pool, provider: string, reference: string) {
   const { rows } = await db.query(
-    `select c.email, c.prenom, w.date_livraison::text as day, to_char(s.heure, 'HH24"h"MI') as time,
+    `select o.id, c.email, c.prenom, w.date_livraison::text as day, to_char(s.heure, 'HH24"h"MI') as time,
        o.adresse, o.montant, o.quantite, o.code_livraison, nullif(w.indice_2, '') as clue
      from payments p join orders o on o.id = p.order_id join customers c on c.id = o.customer_id
        join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
@@ -72,6 +74,7 @@ async function sendReceipt(db: Pool, provider: string, reference: string) {
     clue3At: clue3Time(order.time),
     code: order.code_livraison,
     clue: order.clue,
+    url: `${siteUrl}${receiptPath(order.id)}`,
   });
 }
 

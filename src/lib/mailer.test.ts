@@ -19,8 +19,12 @@ describe("e-mails", () => {
       clue3At: "17h30",
       code: "0042",
       clue: null,
+      url: "https://exemple.com/recu/abc",
     });
-    expect(message.html).not.toMatch(/<a href|<img/);
+    // Le seul lien est celui du reçu : rien de saisi par le client n'en crée.
+    expect(message.html.match(/<a href=[^>]*/g)).toEqual([expect.stringContaining("https://exemple.com/recu/abc")]);
+    expect(message.html).not.toContain("<img");
+    expect(message.text).toContain("https://exemple.com/recu/abc");
     expect(message.html).toContain("0042");
   });
 });

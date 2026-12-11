@@ -15,6 +15,8 @@ export type Receipt = {
   clue3At: string;
   code: string;
   clue: string | null;
+  /** Adresse complète du reçu en ligne. */
+  url: string;
 };
 
 export type Mailer = {
@@ -70,10 +72,13 @@ export function receiptMessage(receipt: Receipt): Message {
   return {
     to: receipt.email,
     subject: `Ta box du ${when}`,
-    text: `${lines.join("\n")}\nCode à donner au livreur : ${receipt.code}`,
+    text: `${lines.join("\n")}\nCode à donner au livreur : ${receipt.code}\n\nReçu et facture : ${receipt.url}`,
     html: layout(
       "C’est réservé.",
-      lines.map(paragraph).join("") + paragraph("Code à donner au livreur :") + bigCode(receipt.code),
+      lines.map(paragraph).join("") +
+        paragraph("Code à donner au livreur :") +
+        bigCode(receipt.code) +
+        `<p style="margin:0;font-size:15px"><a href="${escape(receipt.url)}" style="color:inherit;font-weight:bold">Voir mon reçu et ma facture</a></p>`,
     ),
   };
 }

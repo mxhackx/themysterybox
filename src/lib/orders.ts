@@ -278,7 +278,7 @@ export async function recordPaymentResult(
       return "to_refund";
     }
     await client.query(
-      "update orders set statut = 'paye', paye_le = $2, code_livraison = $3 where id = $1",
+      "update orders set statut = 'paye', paye_le = $2, code_livraison = $3, facture = nextval('factures') where id = $1",
       [row.order_id, now, String(randomInt(10_000)).padStart(4, "0")],
     );
     return "confirmed";
@@ -298,7 +298,7 @@ export type OrderStatus =
       clue3At: string;
     };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function getOrderStatus(db: Pool, orderId: string, now: Date): Promise<OrderStatus> {
   if (!UUID.test(orderId)) return { status: "unknown" };
