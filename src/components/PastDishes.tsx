@@ -1,57 +1,106 @@
 /* eslint-disable @next/next/no-img-element -- voir Marmite */
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type PastDishCard = { id: number; day: string; dish: string; clue: string | null; photo: string | null };
 
-const bar = "flex w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-panel text-3xl hover:bg-hairline md:w-16 md:rounded-[28px]";
+const PAUSE_MS = 5000;
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const arrow = "pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full bg-night/80 pb-1 text-3xl leading-none hover:bg-night";
 
-/** Un plat à la fois, une barre de chaque côté. Les plus récents d'abord. */
+function subscribe(change: () => void) {
+  const query = matchMedia(REDUCED);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
+/**
+ * Un plat à la fois, une flèche de chaque côté de la carte, les plus récents d'abord. Le défilement est celui
+ * du navigateur : pas d'attribut `style` (refusé par la CSP), et le doigt marche tout seul.
+ */
 export function PastDishes({ dishes }: { dishes: PastDishCard[] }) {
+  const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
-  const touch = useRef(0);
+  const [held, setHeld] = useState(false); // souris ou clavier sur le carrousel
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const reduced = useSyncExternalStore(subscribe, () => matchMedia(REDUCED).matches, () => false);
   const many = dishes.length > 1;
-  const dish = dishes[index];
-  const move = (step: number) => setIndex((i) => (i + step + dishes.length) % dishes.length);
+  // Qui préfère moins de mouvement ne voit rien bouger sans l'avoir demandé.
+  const playing = choice ?? !reduced;
+
+  function show(target: number) {
+    const list = track.current;
+    if (!list) return;
+    const wrapped = (target + dishes.length) % dishes.length;
+    list.scrollTo({ left: wrapped * list.clientWidth, behavior: reduced ? "auto" : "smooth" });
+  }
+
+  useEffect(() => {
+    if (!many || !playing || held) return;
+    const timer = setTimeout(() => show(index + 1), PAUSE_MS);
+    return () => clearTimeout(timer);
+  });
 
   return (
-    <div className="flex items-stretch gap-2 md:gap-3">
-      {many && (
-        <button type="button" aria-label="Plat plus récent" onClick={() => move(-1)} className={bar}>
-          ‹
-        </button>
-      )}
-      <article
-        aria-live="polite"
-        onTouchStart={(event) => (touch.current = event.touches[0].clientX)}
-        onTouchEnd={(event) => {
-          const distance = event.changedTouches[0].clientX - touch.current;
-          if (many && Math.abs(distance) > 50) move(distance < 0 ? 1 : -1);
-        }}
-        className={`grid min-w-0 flex-1 overflow-hidden rounded-[32px] bg-panel ${dish.photo ? "md:grid-cols-[1.3fr_1fr]" : ""}`}
+    <div>
+      <div
+        className="relative"
+        onMouseEnter={() => setHeld(true)}
+        onMouseLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
       >
-        {dish.photo && (
-          <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[26rem]">
-            <img key={dish.id} src={dish.photo} alt={dish.dish} width={1200} height={900} loading="lazy" className="absolute inset-0 size-full object-cover" />
+        <ul
+          ref={track}
+          aria-live={playing ? "off" : "polite"}
+          onScroll={(event) => {
+            const { scrollLeft, clientWidth } = event.currentTarget;
+            setIndex(Math.round(scrollLeft / clientWidth));
+          }}
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-[32px] [scrollbar-width:none]"
+        >
+          {dishes.map((dish, i) => (
+            <li
+              key={dish.id}
+              inert={i !== index}
+              className={`grid w-full shrink-0 snap-start overflow-hidden rounded-[32px] bg-panel ${dish.photo ? "md:grid-cols-[1.3fr_1fr]" : ""}`}
+            >
+              {dish.photo && (
+                <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[26rem]">
+                  <img src={dish.photo} alt={dish.dish} width={1200} height={900} loading="lazy" className="absolute inset-0 size-full object-cover" />
+                </div>
+              )}
+              <div className={`flex min-h-52 flex-col justify-center gap-3 py-6 md:py-10 md:pr-20 md:pl-10 ${dish.photo ? "px-6" : "px-16"}`}>
+                <p className="text-sm font-bold text-ash first-letter:uppercase">{dish.day}</p>
+                <h3 className="font-display text-[clamp(1.6rem,3vw,2.8rem)] leading-tight text-balance break-words">{dish.dish}</h3>
+                {dish.clue && <p className="leading-relaxed text-ash">L’indice disait : « {dish.clue} »</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {many && (
+          // Sur téléphone la photo est en haut : les flèches se centrent sur elle, pas sur le texte.
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/3] items-center justify-between px-3 md:bottom-0 md:aspect-auto">
+            <button type="button" aria-label="Plat plus récent" onClick={() => show(index - 1)} className={arrow}>
+              ‹
+            </button>
+            <button type="button" aria-label="Plat plus ancien" onClick={() => show(index + 1)} className={arrow}>
+              ›
+            </button>
           </div>
         )}
-        <div className="flex min-h-52 flex-col justify-center gap-3 p-6 md:p-10">
-          <p className="text-sm font-bold text-ash first-letter:uppercase">{dish.day}</p>
-          <h3 className="font-display text-[clamp(1.6rem,3vw,2.8rem)] leading-tight text-balance break-words">{dish.dish}</h3>
-          {dish.clue && <p className="leading-relaxed text-ash">L’indice disait : « {dish.clue} »</p>}
-          {many && (
-            <p className="text-sm font-extrabold text-amber">
-              <span className="sr-only">Plat </span>
-              {index + 1}/{dishes.length}
-            </p>
-          )}
-        </div>
-      </article>
+      </div>
       {many && (
-        <button type="button" aria-label="Plat plus ancien" onClick={() => move(1)} className={bar}>
-          ›
-        </button>
+        <div className="mt-2 flex items-center justify-center gap-4 text-sm font-extrabold">
+          <p className="text-amber">
+            <span className="sr-only">Plat </span>
+            {index + 1}/{dishes.length}
+          </p>
+          <button type="button" onClick={() => setChoice(!playing)} className="min-h-11 cursor-pointer underline underline-offset-4">
+            {playing ? "Pause" : "Lecture"}
+          </button>
+        </div>
       )}
     </div>
   );
