@@ -44,6 +44,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     ingredients: " Riz, poisson ",
     clues: ["un", "deux", "trois"],
     allergens: [],
+    allergensAi: false,
     price: 5000,
     stock: 150,
     slots: [{ id: 1, capacity: 38 }],

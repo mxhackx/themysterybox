@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflicts, toggleAllergy } from "./allergies";
+import { cleanAllergens, conflicts, toggleAllergy } from "./allergies";
 
 const week = ["poisson", "arachide"];
 
@@ -22,6 +22,27 @@ describe("conflicts", () => {
 
   it("ignore le texte si « Autre » n'est pas coché", () => {
     expect(conflicts(["aucune"], "poisson", week)).toEqual([]);
+  });
+});
+
+describe("allergènes ajoutés par l'équipe", () => {
+  it.each([
+    ["Crustacés", "crevettes"],
+    ["Crevette", "les crustacés"],
+    ["Kiwi", "kiwis"],
+    ["Fruits à coque", "noix de cajou"],
+  ])("bloque « %s » face à « %s »", (allergen, text) => {
+    expect(conflicts(["autre"], text, [allergen])).toEqual([allergen]);
+  });
+
+  it("ne confond pas des mots proches et supporte les signes", () => {
+    expect(conflicts(["autre"], "kiwano", ["Kiwi"])).toEqual([]);
+    expect(conflicts(["autre"], "menthe", ["Thé (vert)"])).toEqual([]);
+  });
+
+  it("range les saisies sans doublon", () => {
+    expect(cleanAllergens([" poisson", "Œuf", "oeuf", "sésame", "Sésame", "aucune", ""])).toEqual(["poisson", "oeuf", "Sésame"]);
+    expect(cleanAllergens(["x".repeat(31)])).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ALLERGIES, conflicts, toggleAllergy, type AllergyId } from "@/lib/allergies";
+import { ALLERGIES, allergenLabel, conflicts, toggleAllergy, type AllergyId } from "@/lib/allergies";
 import { Field } from "./Field";
 import { hint } from "./ui";
 
@@ -14,9 +14,8 @@ const names = new Intl.ListFormat("fr-FR", { type: "conjunction" });
 
 export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) {
   const [open, setOpen] = useState(false);
-  const label = (id: string) => ALLERGIES.find((a) => a.id === id)?.label ?? id;
   const summary = selected
-    .map((id) => (id === "autre" && other.trim() ? `Autre : ${other.trim()}` : label(id)))
+    .map((id) => (id === "autre" && other.trim() ? `Autre : ${other.trim()}` : allergenLabel(id)))
     .join(", ");
 
   return (
@@ -24,7 +23,7 @@ export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) 
       <p className={hint}>
         Cette semaine, la box contient{" "}
         <strong className="text-cream">
-          {names.format(boxAllergens.map((a) => label(a).toLowerCase())) || "aucun allergène déclaré"}
+          {names.format(boxAllergens.map((a) => allergenLabel(a).toLowerCase())) || "aucun allergène déclaré"}
         </strong>
         .
       </p>

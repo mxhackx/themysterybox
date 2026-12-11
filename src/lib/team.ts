@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { box } from "@/config/box";
 import { normalizeEmail } from "./accounts";
-import { ALLERGIES, conflicts, type AllergyId } from "./allergies";
+import { allergenLabel, cleanAllergens, conflicts, type AllergyId } from "./allergies";
 import {
   defaultTimetable,
   fromLocalInput,
@@ -78,6 +78,7 @@ export type Dashboard = {
     price: number;
     capacity: number;
     allergens: string[];
+    allergensAi: boolean;
     clues: [string, string, string];
   };
   confirmed: number;
@@ -98,7 +99,7 @@ export async function listWeeks(db: Pool): Promise<{ id: number; deliveryDate: s
 /** Sans `weekId` : la prochaine livraison à servir (celui du jour reste affiché le soir de la livraison). */
 export async function getDashboard(db: Pool, weekId: number | null, now: Date): Promise<Dashboard | null> {
   const found = await db.query(
-    `select id, date_livraison::text as day, cloture_a, plat_secret, description, ingredients, prix, capacite_totale, allergenes,
+    `select id, date_livraison::text as day, cloture_a, plat_secret, description, ingredients, prix, capacite_totale, allergenes, allergenes_ia,
        indice_1, indice_2, indice_3
      from weeks
      where ($1::int is null or id = $1)
@@ -139,7 +140,6 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
     ),
   ]);
 
-  const label = (id: string) => ALLERGIES.find((a) => a.id === id)?.label ?? id;
   const list: TeamOrder[] = orders.rows.map((o) => ({
     id: o.id,
     slotId: o.slot_id,
@@ -149,7 +149,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
     position: o.latitude === null ? null : { latitude: o.latitude, longitude: o.longitude },
     allergies: (o.allergies as AllergyId[])
       .filter((a) => a !== "aucune")
-      .map((a) => (a === "autre" ? o.allergie_autre : label(a))),
+      .map((a) => (a === "autre" ? o.allergie_autre : allergenLabel(a))),
     danger: conflicts(o.allergies, o.allergie_autre, week.allergenes).length > 0,
     quantity: o.quantite,
     delivered: o.statut === "livre",
@@ -170,6 +170,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       price: week.prix,
       capacity: week.capacite_totale,
       allergens: week.allergenes,
+      allergensAi: week.allergenes_ia,
       clues: [week.indice_1, week.indice_2, week.indice_3],
     },
     confirmed: boxes(list),
@@ -245,6 +246,7 @@ export type WeekInput = {
   ingredients: string;
   clues: [string, string, string];
   allergens: string[];
+  allergensAi: boolean;
   /** Nombre de box mises en vente. */
   stock: number;
   /** Les commandes déjà passées gardent leur montant. */
@@ -254,13 +256,13 @@ export type WeekInput = {
 
 /** Renvoie un message d'erreur, ou `""` si la semaine est enregistrée. */
 export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now: Date): Promise<string> {
-  const known = ALLERGIES.map((a) => a.id).filter((id) => id !== "aucune" && id !== "autre") as string[];
+  const allergens = cleanAllergens(input.allergens);
   const count = (n: number) => Number.isInteger(n) && n >= 0 && n <= box.maxStock;
   if (!input.dish.trim() || input.dish.length > 120) return "Nomme le plat (120 caractères au plus).";
   if (input.description.length > 600) return "La description dépasse 600 caractères.";
   if (input.ingredients.length > 600) return "Les ingrédients dépassent 600 caractères.";
   if (input.clues.some((c) => c.length > 160)) return "Un indice dépasse 160 caractères.";
-  if (!input.allergens.every((a) => known.includes(a))) return "Allergène inconnu.";
+  if (!allergens) return "Un allergène est trop long, ou la liste est trop grande.";
   if (!Number.isInteger(input.price) || input.price < MIN_PRICE || input.price > MAX_PRICE) {
     return `Le prix va de ${MIN_PRICE} à ${MAX_PRICE} F, sans centimes.`;
   }
@@ -331,9 +333,9 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
     await client.query(
       `update weeks set plat_secret = $2, indice_1 = $3, indice_2 = $4, indice_3 = $5,
          allergenes = $6, prix = $7, capacite_totale = $8, description = $9, ingredients = $10,
-         date_livraison = $11, cloture_a = $12 where id = $1`,
-      [weekId, input.dish.trim(), ...input.clues.map((c) => c.trim()), input.allergens, input.price,
-        input.stock, input.description.trim(), input.ingredients.trim(), input.day, closesAt],
+         date_livraison = $11, cloture_a = $12, allergenes_ia = $13 where id = $1`,
+      [weekId, input.dish.trim(), ...input.clues.map((c) => c.trim()), allergens, input.price,
+        input.stock, input.description.trim(), input.ingredients.trim(), input.day, closesAt, input.allergensAi],
     );
     if (hoursChanged) {
       // Nouveaux créneaux : les places saisies ne leur correspondent plus.

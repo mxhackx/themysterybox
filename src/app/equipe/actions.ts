@@ -9,7 +9,9 @@ import type { SendCodeResult } from "@/app/compte/actions";
 import { consumeCode, issueCode, normalizeEmail } from "@/lib/accounts";
 import { saveChef } from "@/lib/chef";
 import { suggestClue } from "@/lib/clues";
+import { allergenLabel, cleanAllergens } from "@/lib/allergies";
 import { getDb } from "@/lib/db";
+import { detectAllergens } from "@/lib/detect-allergens";
 import { getLlm } from "@/lib/llm";
 import { getMailer } from "@/lib/mailer";
 import { createTeamSession, createWeek, isTeamEmail, updateWeek, validateDelivery } from "@/lib/team";
@@ -70,6 +72,30 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
   const db = await teamDb();
   if (!db) return DENIED;
   const text = (name: string) => String(form.get(name) ?? "");
+  let allergens = [...form.getAll("allergens").map(String), ...text("otherAllergens").split(",")];
+
+  // Avant d'enregistrer, pour que les allergènes trouvés partent avec le reste.
+  const allergensAi = form.get("allergensAi") === "on";
+  let note = "";
+  let warning = false;
+  const llm = allergensAi ? getLlm() : null;
+  if (llm) {
+    const found = await detectAllergens(llm, {
+      dish: text("dish").slice(0, 120),
+      description: text("description").slice(0, 600),
+      ingredients: text("ingredients").slice(0, 600),
+    });
+    if (found) {
+      const known = cleanAllergens(allergens) ?? [];
+      const added = found.filter((a) => !known.includes(a));
+      allergens = [...allergens, ...added];
+      note = added.length ? ` Ajoutés par l’IA : ${added.map(allergenLabel).join(", ")}.` : " L’IA n’a rien ajouté.";
+    } else {
+      warning = true;
+      note = " L’IA n’a pas pu chercher les allergènes : vérifie-les à la main.";
+    }
+  }
+
   const error = await updateWeek(
     db,
     Number(form.get("weekId")),
@@ -82,7 +108,8 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
       description: text("description"),
       ingredients: text("ingredients"),
       clues: [text("clue1"), text("clue2"), text("clue3")],
-      allergens: form.getAll("allergens").map(String),
+      allergens,
+      allergensAi,
       price: Number(form.get("price")),
       stock: Number(form.get("stock")),
       slots: [...form.keys()]
@@ -93,7 +120,7 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
   );
   if (error) return { ok: false, text: error };
   refresh();
-  return { ok: true, text: "Enregistré." };
+  return { ok: !warning, text: `Enregistré.${note}` };
 }
 
 /** Propose un indice. Le plat, sa description et ses ingrédients partent chez Groq ; rien n'est enregistré. */
