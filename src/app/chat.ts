@@ -1,7 +1,6 @@
 "use server";
 
-import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { clientIpHash } from "@/lib/client-ip";
 import { getChef } from "@/lib/chef";
 import { chatSystemPrompt, cleanAnswer, cleanHistory, takeQuota } from "@/lib/chat";
 import { getDb } from "@/lib/db";
@@ -23,8 +22,7 @@ export async function askBox(history: unknown): Promise<ChatReply> {
 
   try {
     const now = new Date();
-    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-    const ipHash = createHash("sha256").update(`chat:${ip}`).digest("hex");
+    const ipHash = await clientIpHash("chat");
     if (!(await takeQuota(db, ipHash, now))) return { ok: false, text: "Ça fait beaucoup de questions. Reviens dans une heure." };
 
     const week = await getOpenWeek(db, now);

@@ -1,8 +1,7 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { clientIpHash } from "@/lib/client-ip";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { after } from "next/server";
 import { requestLoginCode, savePhoto, verifyLoginCode } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
@@ -24,8 +23,7 @@ export async function sendCode(email: unknown): Promise<SendCodeResult> {
   if (!db || !mailer) return { ok: false, error: "unavailable" };
   if (!isEmail(email)) return { ok: false, error: "invalid" };
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  const ipHash = createHash("sha256").update(`code:${ip}`).digest("hex");
+  const ipHash = await clientIpHash("code");
   const request = await requestLoginCode(db, email, ipHash, new Date());
   if (request.status === "wait") return { ok: false, error: "wait" };
 
