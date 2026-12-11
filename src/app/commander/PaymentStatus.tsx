@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { RevealBox } from "@/components/RevealBox";
 import { formatDay, formatPrice } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
-import { receiptPath } from "@/lib/receipt";
+import { receiptPath } from "@/lib/links";
 import { checkOrder, simulatePayment } from "./actions";
 import { hint, primaryButton } from "./ui";
 

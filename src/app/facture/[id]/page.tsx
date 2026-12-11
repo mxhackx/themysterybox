@@ -5,7 +5,8 @@ import { PrintButton } from "@/components/PrintButton";
 import { box } from "@/config/box";
 import { getDb } from "@/lib/db";
 import { formatDate, formatDay, formatPrice } from "@/lib/format";
-import { getReceipt, receiptPath } from "@/lib/receipt";
+import { receiptPath } from "@/lib/links";
+import { getReceipt } from "@/lib/receipt";
 
 export const metadata: Metadata = { title: "Facture", robots: { index: false, follow: false } };
 

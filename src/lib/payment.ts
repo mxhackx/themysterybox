@@ -7,7 +7,7 @@ import {
   type Transaction,
 } from "./feexpay";
 import { getMailer } from "./mailer";
-import { receiptPath } from "./receipt";
+import { receiptPath } from "./links";
 import { siteUrl } from "./site";
 import { clue3Time, recordPaymentResult, type PaymentOutcome, type PaymentResult } from "./orders";
 

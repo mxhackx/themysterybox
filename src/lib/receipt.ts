@@ -4,9 +4,6 @@ import type { Pool } from "pg";
 import { UUID } from "./orders";
 import { toLocalInput } from "./schedule";
 
-export const receiptPath = (orderId: string) => `/recu/${orderId}`;
-export const invoicePath = (orderId: string) => `/facture/${orderId}`;
-
 export type Receipt = {
   id: string;
   /** « F-2026-00012 » */
