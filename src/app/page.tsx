@@ -20,7 +20,7 @@ type Words = ReturnType<typeof describeTimetable>;
 
 const deliveryDay = (t: Words) => [
   { time: t.closesSameDay ? t.closingTime : t.closing, text: "Les commandes ferment.", color: "text-amber" },
-  { time: t.cooking, text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame" },
+  { time: t.cooking, text: "Le chef cuisine ce qui a été commandé.", color: "text-flame" },
   { time: `${t.from}–${t.to}`, text: "La box arrive chaude, dans ton créneau.", color: "text-red" },
 ];
 
@@ -45,8 +45,8 @@ function Header({ hasWeek, account, weekday }: { hasWeek: boolean; account: Acco
         <span className="text-flame">du lundi</span>
       </p>
       <nav aria-label="Sections" className="hidden gap-7 md:flex">
-        <a href="#cheffe" className={navLink}>
-          La cheffe
+        <a href="#chef" className={navLink}>
+          Le chef
         </a>
         {hasWeek && (
           <a href="#semaine" className={navLink}>
@@ -179,7 +179,7 @@ async function currentChef(): Promise<Chef> {
   try {
     return await getChef(db);
   } catch (error) {
-    console.error("Lecture de la cheffe impossible", error);
+    console.error("Lecture du chef impossible", error);
     return defaultChef;
   }
 }
@@ -229,7 +229,7 @@ export default async function Home() {
                   <div className="flex min-w-0 flex-col items-center gap-6 text-center md:text-left">
                     <h2 className={`${eyebrow} text-amber md:self-start`}>Le principe</h2>
                     <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] 2xl:text-4xl 2xl:leading-snug">
-                      Chaque semaine, une cheffe de {box.city} prépare un seul plat,{" "}
+                      Chaque semaine, un chef de {box.city} prépare un seul plat,{" "}
                       <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
                       {words.closing}. Des indices te mettent sur la piste. Le {words.weekday}, entre {words.from} et {words.to}, elle arrive
                       chaude chez toi. <span className="text-flame">Tu ouvres, tu goûtes, tu devines.</span> Il y
@@ -251,19 +251,19 @@ export default async function Home() {
       </div>
 
       <main>
-        <section id="cheffe" aria-labelledby="cheffe-titre" className={`${section} pt-16`}>
+        <section id="chef" aria-labelledby="chef-titre" className={`${section} pt-16`}>
           <div className="grid overflow-hidden rounded-[36px] bg-panel md:grid-cols-2">
             <div className="relative aspect-[4/5] md:aspect-auto md:min-h-[36rem]">
-              <img src={chefPhotoUrl(chef)} alt="" width={1920} height={700} loading="lazy" className={`absolute inset-0 size-full object-cover ${chef.photoVersion === null ? "object-[43%_0%]" : "object-[50%_20%]"}`} />
+              <img src={chefPhotoUrl(chef)} alt="" width={900} height={1350} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_20%]" />
             </div>
             <div className="flex flex-col items-center justify-center gap-5 px-6 py-10 text-center md:items-start md:px-12 md:text-left xl:px-20">
-              <p className={`${eyebrow} text-amber`}>La cheffe</p>
-              <h2 id="cheffe-titre" className="font-display text-[clamp(2.6rem,5vw,4.5rem)] leading-[1.05]">
+              <p className={`${eyebrow} text-amber`}>Le chef</p>
+              <h2 id="chef-titre" className="font-display text-[clamp(2.6rem,5vw,4.5rem)] leading-[1.05]">
                 {chef.name}
               </h2>
               <p className="max-w-xl text-lg leading-relaxed font-medium">
                 Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant {words.closing},
-                elle cuisine, et ta box arrive chaude entre {words.from} et {words.to}, à {box.city}. Il y en a{" "}
+                il cuisine, et ta box arrive chaude entre {words.from} et {words.to}, à {box.city}. Il y en a{" "}
                 {box.weeklyStock}, pas une de plus.
               </p>
             </div>

@@ -12,7 +12,7 @@ const LEVELS = [
 const SYSTEM = `Tu écris les indices de « La box du lundi » : un plat secret cuisiné chaque semaine à Cotonou.
 Règles :
 - Une seule phrase en français, 90 caractères au plus.
-- Tutoiement. Mots simples et terre à terre, comme la cheffe qui parle de sa cuisine. Aucune image poétique ni comparaison.
+- Tutoiement. Mots simples et terre à terre, comme le chef qui parle de sa cuisine. Aucune image poétique ni comparaison.
 - Jamais le nom du plat, ni le nom d'un ingrédient.
 - N'invente rien : aucune durée, aucun moment, aucun geste qui ne soit pas dans la description ou les ingrédients.
 - Une affirmation qui parle du plat sans le nommer (« Il… », « Sa… »). Évite de donner des ordres.

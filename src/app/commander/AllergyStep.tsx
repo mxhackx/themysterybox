@@ -78,7 +78,7 @@ export function AllergyStep({ selected, other, boxAllergens, onChange }: Props) 
             value={other}
             onChange={(e) => onChange({ otherAllergy: e.target.value })}
           />
-          <p className={hint}>La cheffe le verra avec ta commande.</p>
+          <p className={hint}>Le chef le verra avec ta commande.</p>
         </div>
       )}
 

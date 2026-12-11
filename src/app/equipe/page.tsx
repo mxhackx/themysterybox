@@ -35,7 +35,7 @@ const VIEWS = [
   { id: "commandes", label: "Commandes" },
   { id: "semaine", label: "La semaine" },
   { id: "remboursements", label: "Remboursements" },
-  { id: "cheffe", label: "La cheffe" },
+  { id: "chef", label: "Le chef" },
 ] as const;
 
 type View = (typeof VIEWS)[number]["id"];
@@ -53,7 +53,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
     getDashboard(db, semaine, now),
     listWeeks(db),
     nextTimetable(db, now),
-    view === "cheffe" ? getChef(db) : null,
+    view === "chef" ? getChef(db) : null,
   ]);
   const title = VIEWS.find((v) => v.id === view)!.label;
 
@@ -113,16 +113,16 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
       <main className="flex min-w-0 flex-1 flex-col gap-6 px-5 py-6 md:px-8">
         <h1 className="font-display text-3xl">
           {title}
-          {data && view !== "cheffe" && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
+          {data && view !== "chef" && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
         </h1>
 
         {chef && (
-          <section aria-label="La cheffe" className={`${panel} max-w-2xl`}>
+          <section aria-label="Le chef" className={`${panel} max-w-2xl`}>
             <ChefForm name={chef.name} photoUrl={chefPhotoUrl(chef)} />
           </section>
         )}
 
-        {!data && view !== "cheffe" && <p className="text-ash">Aucune semaine. Prépare la première depuis la barre.</p>}
+        {!data && view !== "chef" && <p className="text-ash">Aucune semaine. Prépare la première depuis la barre.</p>}
 
         {data && view === "commandes" && (
           <>
