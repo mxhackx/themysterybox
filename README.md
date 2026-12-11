@@ -46,7 +46,8 @@ Le détail est dans `.env.example`.
 - Commande en deux étapes : allergies, nombre de box et horaire, puis informations et paiement.
 - 1 à 5 box par commande (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur.
 - Une box payée n'est pas remboursée ; c'est écrit avant le bouton de paiement.
-- Indice 2 : dès le paiement. Indice 3 : 30 minutes avant le créneau du client, dans « Mon compte ».
+- Indice 2 : dès le paiement. Indice 3 : 30 minutes avant le créneau du client. Le client connecté les voit
+  sur l'accueil et dans « Mon compte ».
 - Le client ne voit jamais le plat, sa description ni ses ingrédients, seulement les indices et les
   allergènes.
 

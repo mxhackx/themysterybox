@@ -222,6 +222,26 @@ export async function listOrders(db: Pool, accountId: number, now: Date): Promis
   });
 }
 
+export type MyClues = { day: string; clues: (string | null)[]; clue3Time: string };
+
+/**
+ * Indices de la prochaine box payée par ce client, jusqu'au soir de la livraison : les commandes
+ * ferment avant l'indice 3, il faut donc le montrer même quand la semaine suivante est ouverte.
+ */
+export async function getMyClues(db: Pool, accountId: number, now: Date): Promise<MyClues | null> {
+  const { rows } = await db.query(
+    `select w.date_livraison::text as day, to_char(s.heure, 'HH24"h"MI') as time,
+       nullif(w.indice_1, '') as c1, nullif(w.indice_2, '') as c2, ${publishedClue3(2)} as c3
+     from orders o join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
+     where o.account_id = $1 and o.statut in ('paye', 'livre')
+       and (w.date_livraison + 1)::timestamp at time zone 'Africa/Porto-Novo' > $2
+     order by w.date_livraison, s.heure limit 1`,
+    [accountId, now],
+  );
+  const order = rows[0];
+  return order ? { day: order.day, clues: [order.c1, order.c2, order.c3], clue3Time: clue3Time(order.time) } : null;
+}
+
 export const MAX_PHOTO_BYTES = 100_000;
 
 /** Le navigateur réduit la photo en JPEG ; le serveur vérifie le poids et la signature. */

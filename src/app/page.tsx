@@ -9,7 +9,7 @@ import { OrderLink } from "@/components/OrderLink";
 import { PastDishes } from "@/components/PastDishes";
 import { box } from "@/config/box";
 import { chefPhotoUrl, defaultChef, getChef, type Chef } from "@/lib/chef";
-import type { Account } from "@/lib/accounts";
+import { getMyClues, type Account, type MyClues } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { dishPhotoUrl, listPastDishes } from "@/lib/dishes";
 import { formatDay, formatPrice } from "@/lib/format";
@@ -84,8 +84,22 @@ function Glow() {
   );
 }
 
+type PanelProps = {
+  /** Indices publics de la semaine ouverte. */
+  open: (string | null)[] | null;
+  /** Box payée par le client connecté : ses indices remplacent les publics. */
+  mine: MyClues | null;
+  price: number;
+  words: Words;
+};
+
 /** Dernier panneau : les indices de la semaine, puis le déroulé du jour de livraison. */
-function WeekPanel({ clues, price, words }: { clues: (string | null)[] | null; price: number; words: Words }) {
+function WeekPanel({ open, mine, price, words }: PanelProps) {
+  const clues = mine?.clues ?? open;
+  // Pour qui a payé, un indice absent n'est plus « à débloquer ».
+  const locked = mine
+    ? [clueInfo[0].locked, "Pas encore publié.", `Rendez-vous à ${mine.clue3Time}.`]
+    : clueInfo.map((info) => info.locked);
   return (
     <section className={`${section} pt-16 pb-6 md:pb-10`}>
       <div className="relative overflow-hidden rounded-[36px] bg-clay">
@@ -107,8 +121,10 @@ function WeekPanel({ clues, price, words }: { clues: (string | null)[] | null; p
           {clues && (
             <div id="semaine" className="flex flex-col items-center gap-7">
               <h2 className="max-w-3xl font-display text-[clamp(1.8rem,4.2vw,4rem)] leading-[1.12] text-balance">
-                <span className="text-flame">Cette semaine</span>
-                <br />«&nbsp;{clues[0] ?? clueInfo[0].locked}&nbsp;»
+                <span className="text-flame">
+                  {mine ? `Ta box de ${formatDay(new Date(`${mine.day}T12:00:00Z`))}` : "Cette semaine"}
+                </span>
+                <br />«&nbsp;{clues[0] ?? locked[0]}&nbsp;»
               </h2>
               <ul className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 {clues.slice(1).map((clue, i) => (
@@ -125,15 +141,17 @@ function WeekPanel({ clues, price, words }: { clues: (string | null)[] | null; p
                     )}
                     <div className={clue ? "pl-2" : ""}>
                       <h3 className="font-display text-base">Indice {i + 2}</h3>
-                      <p className="text-sm font-bold">{clue ? `«\u00a0${clue}\u00a0»` : clueInfo[i + 1].locked}</p>
+                      <p className="text-sm font-bold">{clue ? `«\u00a0${clue}\u00a0»` : locked[i + 1]}</p>
                     </div>
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-col items-center gap-4">
-                <OrderLink>Réserve ta box</OrderLink>
-                <p className="text-sm font-extrabold">{formatPrice(price)}, livraison comprise</p>
-              </div>
+              {open && (
+                <div className="flex flex-col items-center gap-4">
+                  <OrderLink>{mine ? "Réserve une autre box" : "Réserve ta box"}</OrderLink>
+                  <p className="text-sm font-extrabold">{formatPrice(price)}, livraison comprise</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -187,6 +205,17 @@ async function pastDishes(now: Date) {
   }
 }
 
+async function myClues(account: Account | null, now: Date) {
+  const db = getDb();
+  if (!db || !account) return null;
+  try {
+    return await getMyClues(db, account.id, now);
+  } catch (error) {
+    console.error("Lecture des indices du client impossible", error);
+    return null;
+  }
+}
+
 async function currentChef(): Promise<Chef> {
   const db = getDb();
   if (!db) return defaultChef;
@@ -207,13 +236,14 @@ export default async function Home() {
   const chef = await currentChef();
   const words = describeTimetable(await timetable(now));
   const dishes = await pastDishes(now);
+  const mine = await myClues(account, now);
 
   return (
     <div className="overflow-x-clip">
 
       <div className={`${section} pt-5 md:pt-6`}>
         <HeroSlider
-          header={<Header hasWeek={Boolean(week)} account={account} weekday={words.weekday} />}
+          header={<Header hasWeek={Boolean(week ?? mine)} account={account} weekday={words.weekday} />}
           slides={[
             {
               tone: "motif bg-clay",
@@ -304,7 +334,7 @@ export default async function Home() {
           </section>
         )}
 
-        <WeekPanel clues={week?.clues ?? null} price={price} words={words} />
+        <WeekPanel open={week?.clues ?? null} mine={mine} price={price} words={words} />
       </main>
       {getDb() && getLlm() && <ChatBubble />}
     </div>
