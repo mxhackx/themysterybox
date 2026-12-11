@@ -6,7 +6,7 @@ import { CloseContext, useClose } from "./close";
 
 // Plein écran sur téléphone, fenêtre centrée sur ordinateur.
 const panel =
-  "mx-auto flex h-dvh w-full max-w-[460px] flex-col overflow-hidden bg-night bg-radial-[at_50%_112%] from-flame/30 via-wine via-30% to-night to-75% text-cream md:h-[min(50rem,92dvh)] md:max-w-[34rem] md:rounded-3xl md:border md:border-cream/15";
+  "order-form mx-auto flex h-dvh w-full max-w-[460px] flex-col overflow-hidden bg-night bg-radial-[at_50%_112%] from-flame/30 via-wine via-30% to-night to-75% text-cream md:h-[min(50rem,92dvh)] md:max-w-[34rem] md:rounded-3xl md:border md:border-cream/15";
 
 /** Ouverture directe de /commander. */
 export function PageShell({ children }: { children: React.ReactNode }) {

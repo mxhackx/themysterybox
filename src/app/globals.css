@@ -272,7 +272,14 @@ body {
 
 /* Les boucles de la manuscrite demandent de l'air entre les lignes. */
 .font-display {
-  line-height: 1.28;
+  line-height: 1.34;
+}
+
+/* Formulaire de commande : pas de manuscrite, on y lit vite. */
+.order-form .font-display {
+  font-family: var(--font-gasoek), Impact, sans-serif;
+  font-size-adjust: none;
+  line-height: 1.15;
 }
 
 /* Dans « base » pour que les champs à simple ligne puissent le retirer. */

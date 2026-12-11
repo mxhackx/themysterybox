@@ -130,8 +130,8 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs partent
 
 ## Design
 
-- Fond blanc, texte noir, accents rouge, rose, violet et bleu. Titres en Parisienne (manuscrite), texte
-  en Manrope, tutoiement.
+- Fond blanc, texte noir, accents rouge, rose, violet et bleu. Titres en Great Vibes (manuscrite), texte
+  en Manrope, tutoiement. Le formulaire de commande n'utilise que Manrope et Gasoek One.
 - La marmite et la box sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`, puis
   conversion en WebP dans `public/3d/`. La vapeur vient de
   `python3 scripts/steam.py public/3d/steam.webp`.
