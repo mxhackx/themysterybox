@@ -140,3 +140,6 @@ alter table orders add column if not exists quantite integer not null default 1 
 
 -- L'équipe laisse (ou non) l'IA chercher les allergènes à l'enregistrement.
 alter table weeks add column if not exists allergenes_ia boolean not null default false;
+
+-- Suivi par l'équipe d'une commande payée : 0 à préparer, 1 prête, 2 en route. « livre » reste un statut.
+alter table orders add column if not exists etape smallint not null default 0 check (etape between 0 and 2);
