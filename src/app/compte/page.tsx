@@ -8,7 +8,7 @@ import { listOrders, type Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { dishPhotoUrl } from "@/lib/dishes";
 import { formatDay } from "@/lib/format";
-import { invoicePath, receiptPath } from "@/lib/receipt";
+import { invoicePath, receiptPath } from "@/lib/links";
 import { currentAccount } from "@/lib/session";
 import { confirmCode, logout, sendCode } from "./actions";
 import { PhotoPicker } from "./PhotoPicker";

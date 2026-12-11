@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { box } from "@/config/box";
 import { getDb } from "@/lib/db";
 import { formatDay, formatPrice } from "@/lib/format";
-import { getReceipt, invoicePath } from "@/lib/receipt";
+import { invoicePath } from "@/lib/links";
+import { getReceipt } from "@/lib/receipt";
 
 export const metadata: Metadata = { title: "Mon reçu", robots: { index: false, follow: false } };
 

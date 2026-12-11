@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { invoicePath, receiptPath } from "@/lib/receipt";
+import { invoicePath, receiptPath } from "@/lib/links";
 import { DELIVERED, STAGES, type Dashboard, type TeamOrder } from "@/lib/team";
 import { ActionForm } from "./ActionForm";
 import { deliver, moveStage } from "./actions";
