@@ -29,7 +29,7 @@ export function Marmite() {
         {/* La marmite et son couvercle frémissent ensemble, comme sur le feu. */}
         <div className={`${layer} origin-[50%_74%] animate-boil`}>
           <img src="/3d/pot.webp" alt="" width={900} height={900} fetchPriority="high" className={layer} />
-          <img src="/3d/pot-lid.webp" alt="" width={900} height={900} className={`${layer} origin-[80%_39%] translate-y-[3%] rotate-[6deg] animate-rattle`} />
+          <img src="/3d/pot-lid.webp" alt="" width={900} height={900} fetchPriority="high" className={`${layer} origin-[80%_39%] translate-y-[3%] rotate-[6deg] animate-rattle`} />
         </div>
         <div className="absolute top-[-25%] left-[3%] h-[72%] w-[48%]">
           {plumes.map((plume) => (

@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 /* eslint-disable @next/next/no-img-element -- voir Marmite */
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ChatBubble } from "@/components/ChatBubble";
+import { ProductData } from "@/components/ProductData";
 import { Countdown } from "@/components/Countdown";
 import { HeroSlider } from "@/components/HeroSlider";
 import { Marmite } from "@/components/Marmite";
@@ -227,6 +229,8 @@ async function currentChef(): Promise<Chef> {
   }
 }
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const now = new Date();
   const week = await openWeek(now);
@@ -240,6 +244,7 @@ export default async function Home() {
 
   return (
     <div className="overflow-x-clip">
+      <ProductData price={price} week={week} />
 
       <div className={`${section} pt-5 md:pt-6`}>
         <HeroSlider

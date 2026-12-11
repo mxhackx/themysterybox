@@ -12,8 +12,8 @@ export function FormBox({ step, steps }: { step: number; steps: number }) {
   const layer = "absolute inset-0 size-full";
   return (
     <div aria-hidden="true" className="relative -my-4 -mr-3 size-28 shrink-0">
-      <img src="/3d/box.webp" alt="" width={900} height={900} className={layer} />
-      <img src="/3d/lid.webp" alt="" width={900} height={900} className={`${layer} transition-all duration-500 ease-[cubic-bezier(0.3,1.4,0.5,1)] ${state}`} />
+      <img src="/3d/box.webp" alt="" width={900} height={900} fetchPriority="high" className={layer} />
+      <img src="/3d/lid.webp" alt="" width={900} height={900} fetchPriority="high" className={`${layer} transition-all duration-500 ease-[cubic-bezier(0.3,1.4,0.5,1)] ${state}`} />
     </div>
   );
 }
