@@ -27,6 +27,7 @@ describe("chat", () => {
     expect(prompt).toContain("Il a mariné.");
     expect(prompt).toContain("Né à Ouidah.");
     expect(prompt).toContain("Amiwo au poulet");
+    expect(prompt).toContain("+22959831293");
   });
 });
 

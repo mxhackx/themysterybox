@@ -78,6 +78,7 @@ avec la compilation et `npm audit`. La couverture de tests n'est pas mesurée.
 
 ## Reste à faire avant d'ouvrir aux clients
 
-- Mentions légales, conditions de vente (dont « pas de remboursement ») et politique de confidentialité :
-  elles dépendent d'informations que seul le client possède.
+- Faire relire par le client les mentions légales et la politique de confidentialité, et compléter
+  `box.seller` (raison sociale, adresse, IFU, RCCM).
+- Remplacer les données de démonstration : semaine à venir et plats passés fictifs.
 - Un paiement réel de bout en bout, webhook compris.

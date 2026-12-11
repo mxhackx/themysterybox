@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeLogin } from "@/components/CodeLogin";
+import { Footer } from "@/components/Footer";
 import { MysteryImage } from "@/components/MysteryImage";
 import { OrderLink } from "@/components/OrderLink";
 import { listOrders, type Account } from "@/lib/accounts";
@@ -109,21 +110,24 @@ async function Profile({ account }: { account: Account }) {
 export default async function AccountPage() {
   const account = await currentAccount();
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 py-6">
-      <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
-        Accueil
-      </Link>
-      {account ? (
-        <Profile account={account} />
-      ) : (
-        <CodeLogin
-          title="Retrouve ton compte"
-          intro="Pas de mot de passe : on t’envoie un code par e-mail."
-          note="Ton compte est créé tout seul à ta première commande."
-          sendCode={sendCode}
-          confirmCode={confirmCode}
-        />
-      )}
-    </main>
+    <>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 py-6">
+        <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
+          Accueil
+        </Link>
+        {account ? (
+          <Profile account={account} />
+        ) : (
+          <CodeLogin
+            title="Retrouve ton compte"
+            intro="Pas de mot de passe : on t’envoie un code par e-mail."
+            note="Ton compte est créé tout seul à ta première commande."
+            sendCode={sendCode}
+            confirmCode={confirmCode}
+          />
+        )}
+      </main>
+      <Footer className="py-2" />
+    </>
   );
 }
