@@ -87,7 +87,10 @@ export async function checkOrder(orderId: unknown): Promise<OrderStatus> {
       console.error("Statut du paiement illisible", error);
     }
   }
-  return getOrderStatus(db, orderId, now);
+  const status = await getOrderStatus(db, orderId, now);
+  // L'accueil, resté sous la fenêtre, doit montrer les indices que le paiement vient d'ouvrir.
+  if (status.status === "paid") refresh();
+  return status;
 }
 
 /** Remplace le webhook en développement. Sans effet avec un vrai prestataire. */

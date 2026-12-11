@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { attachOrder, getCheckoutDetails, getSessionAccount, listOrders, requestLoginCode, savePhoto, verifyLoginCode } from "./accounts";
+import { attachOrder, getCheckoutDetails, getSessionAccount, getMyClues, listOrders, requestLoginCode, savePhoto, verifyLoginCode } from "./accounts";
 import type { Details, OrderInput } from "./order-input";
 import { createReservation, recordPaymentResult } from "./orders";
 
@@ -75,6 +75,17 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
     expect(await listOrders(db, id, new Date("2026-12-14T16:30:00Z"))).toMatchObject([
       { clues: [null, "deux", "trois"], clue3At: "lundi à 17h30" },
     ]);
+  });
+
+  it("montre au client ses indices jusqu'au soir de sa livraison, même commandes fermées", async () => {
+    const token = await attachOrder(db, await order(1), buyer, null, now);
+    const { id } = (await getSessionAccount(db, token!, now))!;
+    expect(await getMyClues(db, id, now)).toEqual({ day: "2026-12-14", clues: [null, "deux", null], clue3Time: "17h30" });
+    expect((await getMyClues(db, id, new Date("2026-12-14T16:30:00Z")))?.clues[2]).toBe("trois");
+    // Minuit au Bénin : 23h UTC.
+    expect(await getMyClues(db, id, new Date("2026-12-14T23:00:00Z"))).toBeNull();
+    await db.query("update orders set statut = 'annule'");
+    expect(await getMyClues(db, id, now)).toBeNull();
   });
 
   it("n'ouvre rien à qui saisit l'e-mail d'un autre", async () => {
