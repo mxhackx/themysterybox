@@ -1,7 +1,7 @@
 // Valeurs provisoires, à confirmer avec le client (voir README).
 export const box = {
   name: "La box du lundi",
-  chef: "Afi Adjovi", // nom provisoire des maquettes
+  chef: "Koffi Adjovi", // nom provisoire, fictif
   city: "Cotonou",
   priceXof: 5000, // livraison comprise ; modifiable par semaine dans /equipe
   weeklyStock: 150, // fixe

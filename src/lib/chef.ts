@@ -1,4 +1,4 @@
-// La cheffe présentée sur l'accueil : nom et photo, modifiables dans l'espace équipe.
+// Le chef présenté sur l'accueil : nom et photo, modifiables dans l'espace équipe.
 import type { Pool } from "pg";
 import { box } from "@/config/box";
 
@@ -15,7 +15,7 @@ export type Chef = {
 export const defaultChef: Chef = { name: box.chef, photoVersion: null };
 
 export const chefPhotoUrl = (chef: Chef) =>
-  chef.photoVersion === null ? "/chef.webp" : `/cheffe/photo?v=${chef.photoVersion}`;
+  chef.photoVersion === null ? "/chef.webp" : `/chef/photo?v=${chef.photoVersion}`;
 
 export async function getChef(db: Pool): Promise<Chef> {
   const { rows } = await db.query(

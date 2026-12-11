@@ -42,7 +42,7 @@ export function ChefForm({ name, photoUrl }: { name: string; photoUrl: string })
     <ActionForm
       className="flex flex-col gap-4"
       action={(form) => {
-        if (photo) form.set("photo", photo.blob, "cheffe.jpg");
+        if (photo) form.set("photo", photo.blob, "chef.jpg");
         return saveChefProfile(form);
       }}
     >
@@ -51,7 +51,7 @@ export function ChefForm({ name, photoUrl }: { name: string; photoUrl: string })
         <input name="name" defaultValue={name} required maxLength={60} className="min-h-11 rounded-xl border border-line bg-night px-3" />
       </label>
 
-      <img src={photo?.url ?? photoUrl} alt="Photo de la cheffe" width={320} height={400} className="aspect-[4/5] w-64 rounded-2xl object-cover" />
+      <img src={photo?.url ?? photoUrl} alt="Photo du chef" width={320} height={400} className="aspect-[4/5] w-64 rounded-2xl object-cover" />
       <label className="flex min-h-11 w-fit cursor-pointer items-center rounded-xl border border-line px-4 text-sm font-extrabold has-focus-visible:outline-3 has-focus-visible:outline-flame">
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
         Choisir une photo

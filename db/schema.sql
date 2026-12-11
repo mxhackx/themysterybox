@@ -112,7 +112,7 @@ create table if not exists team_sessions (
   expire_a timestamptz not null
 );
 
--- Cheffe présentée sur l'accueil : une seule ligne.
+-- Chef présenté sur l'accueil : une seule ligne.
 create table if not exists chef (
   id boolean primary key default true check (id),
   nom text not null,

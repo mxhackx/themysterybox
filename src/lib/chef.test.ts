@@ -5,7 +5,7 @@ import { chefPhotoUrl, defaultChef, getChef, getChefPhoto, MAX_CHEF_PHOTO_BYTES,
 
 const url = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!url)("cheffe (Postgres)", () => {
+describe.skipIf(!url)("chef (Postgres)", () => {
   const db = new Pool({ connectionString: url });
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]);
 
