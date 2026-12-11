@@ -43,6 +43,7 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
       slotId: 1,
       allergies: ["aucune"],
       otherAllergy: "",
+      quantity: 1,
       phone: `019700000${n}`,
     };
     const result = await createReservation(db, input, { now, ipHash: `ip${n}`, provider: "test" });
@@ -66,11 +67,14 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
     expect(await listOrders(db, account!.id, now)).toMatchObject([{ status: "paid", clues: [null, "deux", null] }]);
   });
 
-  it("montre l'indice 3 à partir du samedi midi", async () => {
+  it("montre l'indice 3 trente minutes avant le créneau du client", async () => {
     const token = await attachOrder(db, await order(1), buyer, null, now);
     const { id } = (await getSessionAccount(db, token!, now))!;
-    const saturdayNoon = new Date("2026-12-12T11:00:00Z");
-    expect(await listOrders(db, id, saturdayNoon)).toMatchObject([{ clues: [null, "deux", "trois"] }]);
+    // 17h30 à Cotonou = 16h30 UTC.
+    expect(await listOrders(db, id, new Date("2026-12-14T16:29:00Z"))).toMatchObject([{ clues: [null, "deux", null] }]);
+    expect(await listOrders(db, id, new Date("2026-12-14T16:30:00Z"))).toMatchObject([
+      { clues: [null, "deux", "trois"], clue3At: "lundi à 17h30" },
+    ]);
   });
 
   it("n'ouvre rien à qui saisit l'e-mail d'un autre", async () => {

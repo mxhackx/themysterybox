@@ -6,6 +6,7 @@ const valid: OrderInput = {
   slotId: 2,
   allergies: ["aucune"],
   otherAllergy: "",
+  quantity: 1,
   operator: "MTN",
   firstName: "Ama",
   lastName: "Dossou",
@@ -30,6 +31,9 @@ describe("parseOrderInput", () => {
     ["adresse vide malgré la position", { address: " ", position: { latitude: 6, longitude: 2 } }],
     ["position hors limites", { position: { latitude: 200, longitude: 2 } }],
     ["identifiant non entier", { slotId: "2" }],
+    ["zéro box", { quantity: 0 }],
+    ["trop de box", { quantity: 6 }],
+    ["quantité non entière", { quantity: 1.5 }],
   ])("refuse : %s", (_, patch) => {
     expect(parseOrderInput({ ...valid, ...patch })).toBeNull();
   });

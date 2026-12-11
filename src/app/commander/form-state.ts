@@ -5,6 +5,7 @@ export type FormData = Details & {
   allergies: AllergyId[];
   otherAllergy: string;
   slotId: number | null;
+  quantity: number;
 };
 
 export type FormState = { step: 1 | 2 | 3; orderId: string | null; data: FormData };
@@ -16,6 +17,7 @@ export const emptyState: FormState = {
     allergies: [],
     otherAllergy: "",
     slotId: null,
+    quantity: 1,
     operator: "MTN",
     firstName: "",
     lastName: "",

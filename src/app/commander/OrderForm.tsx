@@ -12,6 +12,7 @@ import { useClose } from "./close";
 import { DetailsStep } from "./DetailsStep";
 import { emptyState, loadState, saveState, type FormData, type FormState } from "./form-state";
 import { PaymentStatus } from "./PaymentStatus";
+import { QuantityStep } from "./QuantityStep";
 import { CloseButton } from "./Shells";
 import { SlotStep } from "./SlotStep";
 import { primaryButton } from "./ui";
@@ -29,8 +30,8 @@ type Failure = Extract<PlaceOrderResult, { ok: false }>["error"];
 const FAILURES: Record<Failure, string> = {
   closed: "Les commandes viennent de fermer.",
   allergy: "La box contient un de tes allergènes.",
-  sold_out: "La dernière box vient de partir.",
-  slot_full: "Ce créneau vient de se remplir. Choisis une autre heure.",
+  sold_out: "Il ne reste plus assez de box.",
+  slot_full: "Ce créneau n’a plus assez de places. Choisis une autre heure.",
   pending: "Un paiement est déjà en cours pour ce numéro. Réessaie dans 10 minutes.",
   too_many: "Trop de commandes en attente depuis cette connexion. Réessaie dans 10 minutes.",
   invalid: "Vérifie tes informations.",
@@ -84,7 +85,7 @@ function Form({ week, closed, simulation, known }: Props) {
       <PaymentStatus
         orderId={orderId}
         operator={OPERATORS.find((o) => o.id === data.operator)!.label}
-        price={week?.price ?? null}
+        price={week ? week.price * data.quantity : null}
         simulation={simulation}
         onRetry={() => setState((s) => ({ ...s, orderId: null }))}
         onDone={() => {
@@ -107,7 +108,8 @@ function Form({ week, closed, simulation, known }: Props) {
     );
   }
 
-  const slot = week.slots.find((s) => s.id === data.slotId && s.remaining > 0);
+  const slot = week.slots.find((s) => s.id === data.slotId && s.remaining >= data.quantity);
+  const total = week.price * data.quantity;
   const allergyBlock = conflicts(data.allergies, data.otherAllergy, week.allergens).length > 0;
   const allergyMissing = !data.allergies.length
     ? "Dis-nous tes allergies"
@@ -159,7 +161,7 @@ function Form({ week, closed, simulation, known }: Props) {
 
   const action = sending
     ? "Envoi…"
-    : blocked || (current === 3 ? `Payer ${formatPrice(week.price)}` : "Continuer");
+    : blocked || (current === 3 ? `Payer ${formatPrice(total)}` : "Continuer");
 
   return (
     <>
@@ -185,17 +187,22 @@ function Form({ week, closed, simulation, known }: Props) {
               onChange={patch}
             />
           )}
+          {sections.includes(2) && (
+            <div className="mt-4">
+              <QuantityStep quantity={data.quantity} onChange={(quantity) => patch({ quantity })} />
+            </div>
+          )}
           {sections.length > 1 && (
             <h2 className="mt-4 font-display text-[28px] leading-tight">{TITLES[2]}</h2>
           )}
           {sections.includes(2) && (
-            <SlotStep day={week.day} slots={week.slots} selected={data.slotId} onSelect={(slotId) => patch({ slotId })} />
+            <SlotStep day={week.day} slots={week.slots} selected={data.slotId} quantity={data.quantity} onSelect={(slotId) => patch({ slotId })} />
           )}
           {current === 3 && (
             <>
               <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
-                <span className="text-sm text-ash">1 box mystère · lundi à {slot?.time}</span>
-                <strong className="text-[22px] whitespace-nowrap">{formatPrice(week.price)}</strong>
+                <span className="text-sm text-ash">{data.quantity} box mystère · {week.day} à {slot?.time}</span>
+                <strong className="text-[22px] whitespace-nowrap">{formatPrice(total)}</strong>
               </div>
               <DetailsStep details={data} known={recap} showAll={attempted} onChange={patch} />
             </>

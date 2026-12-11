@@ -35,6 +35,7 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     slotId: 2,
     allergies: ["aucune"],
     otherAllergy: "",
+    quantity: 1,
     operator: "MTN",
     firstName: "Ama",
     lastName: "Dossou",
@@ -75,6 +76,15 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     const results = await Promise.all(Array.from({ length: 20 }, (_, i) => reserve(i)));
     expect(results.filter((r) => r.ok)).toHaveLength(5);
     expect((await getOpenWeek(db, now))?.remaining).toBe(0);
+  });
+
+  it("compte chaque box d'une commande et fait payer le total", async () => {
+    const result = await reserve(1, { quantity: 3 });
+    expect(result).toMatchObject({ ok: true, amount: 15000 });
+    expect((await getOpenWeek(db, now))?.remaining).toBe(2);
+    expect(await reserve(2, { quantity: 3 })).toEqual({ ok: false, error: "sold_out" });
+    expect(await reserve(3, { slotId: 1, quantity: 2 })).toMatchObject({ ok: true });
+    expect(await reserve(4, { slotId: 1 })).toEqual({ ok: false, error: "sold_out" });
   });
 
   it("ferme à 12h30 pile", async () => {

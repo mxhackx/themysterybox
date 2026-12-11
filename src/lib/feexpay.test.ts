@@ -103,7 +103,7 @@ describe.skipIf(!url)("confirmation du paiement (Postgres)", () => {
       weekId: 1,
       slotId: 1,
       allergies: ["aucune"],
-      otherAllergy: "",
+      otherAllergy: "", quantity: 1,
       operator: "MTN",
       firstName: "Ama",
       lastName: "Dossou",

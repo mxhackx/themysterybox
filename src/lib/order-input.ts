@@ -1,4 +1,5 @@
 // Règles de saisie, partagées par le formulaire et le serveur.
+import { box } from "@/config/box";
 import { isAllergyId, type AllergyId } from "./allergies";
 
 export const OPERATORS = [
@@ -26,6 +27,7 @@ export type Details = {
 export type OrderInput = Details & {
   weekId: number;
   slotId: number;
+  quantity: number;
   allergies: AllergyId[];
   otherAllergy: string;
 };
@@ -75,10 +77,11 @@ const isCoordinate = (value: unknown, limit: number): value is number =>
 export function parseOrderInput(raw: unknown): OrderInput | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const { weekId, slotId, allergies, otherAllergy, operator, firstName, lastName } = r;
+  const { weekId, slotId, quantity, allergies, otherAllergy, operator, firstName, lastName } = r;
   const { email, phone, payPhone, address, position } = r;
 
   if (!isId(weekId) || !isId(slotId)) return null;
+  if (!isId(quantity) || quantity > box.maxPerOrder) return null;
   if (!Array.isArray(allergies) || allergies.length === 0 || !allergies.every(isAllergyId)) return null;
   if (allergies.includes("aucune") && allergies.length > 1) return null;
   if (!isText(otherAllergy) || otherAllergy.length > MAX.allergy) return null;
@@ -112,6 +115,7 @@ export function parseOrderInput(raw: unknown): OrderInput | null {
     payPhone: payPhone === null ? null : phoneDigits(payPhone),
     weekId,
     slotId,
+    quantity,
     allergies: [...new Set(allergies)],
     otherAllergy: allergies.includes("autre") ? otherAllergy.trim() : "",
   };

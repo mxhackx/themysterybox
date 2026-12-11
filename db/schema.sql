@@ -122,3 +122,18 @@ create table if not exists chef (
 
 -- Description du plat, pour l'équipe : secrète comme son nom.
 alter table weeks add column if not exists description text not null default '';
+alter table weeks add column if not exists ingredients text not null default '';
+
+-- Nombre de questions posées au chat, par visiteur et par heure, et au total par jour.
+create table if not exists chat_quota (
+  cle text not null,
+  fenetre timestamptz not null,
+  total integer not null default 1,
+  primary key (cle, fenetre)
+);
+
+-- Heures de livraison modifiables : un créneau abandonné est fermé, car d'anciennes commandes le citent.
+alter table slots add column if not exists ouvert boolean not null default true;
+
+-- Plusieurs box par commande : même créneau, même adresse, un seul code.
+alter table orders add column if not exists quantite integer not null default 1 check (quantite > 0);

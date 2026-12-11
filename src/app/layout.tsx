@@ -8,7 +8,7 @@ import "./globals.css";
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 const gasoek = Gasoek_One({ variable: "--font-gasoek", weight: "400", subsets: ["latin"] });
 
-const description = `Un plat secret chaque lundi, livré chaud le soir à ${box.city}. Commande avant 12h30.`;
+const description = `Un plat secret chaque semaine, livré chaud à ${box.city}. Réserve ta box en ligne.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

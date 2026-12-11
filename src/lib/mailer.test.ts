@@ -15,6 +15,8 @@ describe("e-mails", () => {
       time: "18h00",
       address: '"><img src=x>',
       amount: 5000,
+      quantity: 1,
+      clue3At: "17h30",
       code: "0042",
       clue: null,
     });

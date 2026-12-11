@@ -10,6 +10,9 @@ export type Receipt = {
   time: string;
   address: string;
   amount: number;
+  quantity: number;
+  /** Heure à laquelle l'indice 3 arrive. */
+  clue3At: string;
   code: string;
   clue: string | null;
 };
@@ -55,11 +58,14 @@ export function loginCodeMessage(email: string, code: string): Message {
 export function receiptMessage(receipt: Receipt): Message {
   const when = `${formatDay(new Date(`${receipt.deliveryDate}T12:00:00Z`))}, ${receipt.time}`;
   const lines = [
-    `${receipt.firstName}, ta box est réservée et payée.`,
+    receipt.quantity > 1
+      ? `${receipt.firstName}, tes ${receipt.quantity} box sont réservées et payées.`
+      : `${receipt.firstName}, ta box est réservée et payée.`,
     `Livraison : ${when}`,
     `Adresse : ${receipt.address}`,
     `Payé : ${formatPrice(receipt.amount)} par Mobile Money`,
     ...(receipt.clue ? [`Indice 2 : « ${receipt.clue} »`] : []),
+    `Indice 3 : à ${receipt.clue3At}, dans « Mon compte ».`,
   ];
   return {
     to: receipt.email,

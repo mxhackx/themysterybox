@@ -72,9 +72,22 @@ npm run dev
   récupération est indisponible. Un reçu part aussi à chaque paiement confirmé.
 - Après une mise à jour du schéma : `npm run db:migrate`.
 
+## Plusieurs box
+
+Une commande compte de 1 à 5 box (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur. Le stock et les créneaux se comptent en box.
+
+## IA (Groq)
+
+`LLM_PROVIDER=groq` et `GROQ_API_KEY` activent :
+
+- dans « La semaine », un bouton « Générer » par indice, écrit à partir de la description et des ingrédients. La proposition se relit avant d'enregistrer ; un indice qui reprend un mot du nom du plat ou d'un ingrédient est écarté.
+- sur l'accueil, un chat pour les questions pratiques. Il ne reçoit que des informations publiques, jamais le plat, sa description ni ses ingrédients. Limites : 20 questions par heure et par visiteur, 600 par jour au total.
+
+Le plat, sa description, ses ingrédients et les questions des visiteurs sont envoyés à Groq : à mentionner dans les mentions légales.
+
 ## Espace équipe
 
-- `/equipe` : préparer un lundi, nommer et décrire le plat (visible par l'équipe seulement), publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
+- `/equipe` : régler le jour de livraison, les heures et la fermeture des réservations (verrouillés dès qu'une box est réservée, sauf la fermeture) ; l'indice 3 va aux clients qui ont payé, 30 minutes avant leur créneau ; nommer et décrire le plat, lister ses ingrédients (visibles par l'équipe seulement), publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
   créneau (150 box par lundi, fixe),
   voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
   remboursements.

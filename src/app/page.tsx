@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- voir Marmite */
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { ChatBubble } from "@/components/ChatBubble";
 import { Countdown } from "@/components/Countdown";
 import { HeroSlider } from "@/components/HeroSlider";
 import { Marmite } from "@/components/Marmite";
@@ -10,21 +11,24 @@ import { chefPhotoUrl, defaultChef, getChef, type Chef } from "@/lib/chef";
 import type { Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import { getOpenWeek } from "@/lib/orders";
-import { nextCutoff } from "@/lib/schedule";
+import { getLlm } from "@/lib/llm";
+import { getOpenWeek, getTimetable } from "@/lib/orders";
+import { defaultTimetable, describeTimetable } from "@/lib/schedule";
 import { currentAccount } from "@/lib/session";
 
-const monday = [
-  { time: "12h30", text: "Les commandes ferment.", color: "text-amber" },
-  { time: "15h", text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame" },
-  { time: "18h–20h", text: "La box arrive chaude, dans ton créneau.", color: "text-red" },
+type Words = ReturnType<typeof describeTimetable>;
+
+const deliveryDay = (t: Words) => [
+  { time: t.closesSameDay ? t.closingTime : t.closing, text: "Les commandes ferment.", color: "text-amber" },
+  { time: t.cooking, text: "La cheffe cuisine ce qui a été commandé.", color: "text-flame" },
+  { time: `${t.from}–${t.to}`, text: "La box arrive chaude, dans ton créneau.", color: "text-red" },
 ];
 
-// Indice 2 : réservé aux commandes payées. Indice 3 : publié le samedi.
+// Indices 2 et 3 : réservés aux commandes payées.
 const clueInfo = [
   { locked: "Il arrive bientôt.", color: "bg-flame text-night" },
   { locked: "Il s’ouvre quand ta commande est payée.", color: "" },
-  { locked: "Rendez-vous samedi à 12h.", color: "bg-amber text-night" },
+  { locked: "30 min avant ta livraison, quand ta commande est payée.", color: "bg-amber text-night" },
 ];
 
 const navLink = "inline-flex min-h-11 items-center font-display text-[15px] uppercase hover:text-amber";
@@ -32,7 +36,7 @@ const section = "w-full px-6 md:px-10";
 const heroTitle = "font-display text-[clamp(2.4rem,5.4vw,6.5rem)] leading-[1.08]";
 const eyebrow = "text-[13px] font-extrabold uppercase";
 
-function Header({ hasWeek, account }: { hasWeek: boolean; account: Account | null }) {
+function Header({ hasWeek, account, weekday }: { hasWeek: boolean; account: Account | null; weekday: string }) {
   return (
     <header className="flex items-center justify-between gap-3 px-5 py-4 md:px-8 md:py-6">
       <p className="font-display text-[22px] leading-none whitespace-nowrap">
@@ -50,7 +54,7 @@ function Header({ hasWeek, account }: { hasWeek: boolean; account: Account | nul
           </a>
         )}
         <a href="#lundi" className={navLink}>
-          Ton lundi
+          Ton {weekday}
         </a>
       </nav>
       <div className="flex items-center gap-2 md:gap-4">
@@ -78,8 +82,8 @@ function Glow() {
   );
 }
 
-/** Dernier panneau : les indices de la semaine, puis le déroulé du lundi. */
-function WeekPanel({ clues, price }: { clues: (string | null)[] | null; price: number }) {
+/** Dernier panneau : les indices de la semaine, puis le déroulé du jour de livraison. */
+function WeekPanel({ clues, price, words }: { clues: (string | null)[] | null; price: number; words: Words }) {
   return (
     <section className={`${section} pt-16 pb-6 md:pb-10`}>
       <div className="relative overflow-hidden rounded-[36px] bg-linear-to-b from-panel via-wine to-crimson">
@@ -131,9 +135,9 @@ function WeekPanel({ clues, price }: { clues: (string | null)[] | null; price: n
           )}
 
           <div id="lundi" className="w-full max-w-4xl rounded-[28px] bg-night/70 px-6 py-8">
-            <h2 className={`${eyebrow} text-amber`}>Ton lundi</h2>
+            <h2 className={`${eyebrow} text-amber`}>Ton {words.weekday}</h2>
             <ol className="mt-6 grid gap-7 md:grid-cols-3">
-              {monday.map((step) => (
+              {deliveryDay(words).map((step) => (
                 <li key={step.time}>
                   <p className={`font-display text-4xl leading-none ${step.color}`}>{step.time}</p>
                   <p className="mx-auto mt-2 max-w-60 leading-relaxed text-ash">{step.text}</p>
@@ -159,6 +163,16 @@ async function openWeek(now: Date) {
   }
 }
 
+async function timetable(now: Date) {
+  const db = getDb();
+  try {
+    return (db && (await getTimetable(db, now))) ?? defaultTimetable(now);
+  } catch (error) {
+    console.error("Lecture des horaires impossible", error);
+    return defaultTimetable(now);
+  }
+}
+
 async function currentChef(): Promise<Chef> {
   const db = getDb();
   if (!db) return defaultChef;
@@ -176,13 +190,14 @@ export default async function Home() {
   const account = await currentAccount();
   const price = week?.price ?? box.priceXof;
   const chef = await currentChef();
+  const words = describeTimetable(await timetable(now));
 
   return (
     <div className="overflow-x-clip">
 
       <div className={`${section} pt-5 md:pt-6`}>
         <HeroSlider
-          header={<Header hasWeek={Boolean(week)} account={account} />}
+          header={<Header hasWeek={Boolean(week)} account={account} weekday={words.weekday} />}
           slides={[
             {
               tone: "bg-panel",
@@ -191,7 +206,7 @@ export default async function Home() {
                 <div className="grid w-full grid-cols-1 items-center gap-2 p-3 sm:p-5 md:grid-cols-2">
                   <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 pb-4 text-center md:py-4">
                     <h1 className={heroTitle}>
-                      Lundi soir.
+                      {words.Weekday} {words.moment}.
                       <br />
                       Tu ouvres.
                       <br />
@@ -199,7 +214,7 @@ export default async function Home() {
                     </h1>
                     <OrderLink>Réserve ta box</OrderLink>
                     <p className="text-sm font-extrabold">{formatPrice(price)}, livraison comprise</p>
-                    <Countdown closesAt={(week?.closesAt ?? nextCutoff(now)).getTime()} now={now.getTime()} />
+                    {week && <Countdown closesAt={week.closesAt.getTime()} now={now.getTime()} />}
                   </div>
                   <div className="order-first min-w-0 md:order-none">
                     <Marmite />
@@ -216,7 +231,7 @@ export default async function Home() {
                     <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] 2xl:text-4xl 2xl:leading-snug">
                       Chaque semaine, une cheffe de {box.city} prépare un seul plat,{" "}
                       <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
-                      lundi 12h30. Des indices te mettent sur la piste. Le soir, entre 18h et 20h, elle arrive
+                      {words.closing}. Des indices te mettent sur la piste. Le {words.weekday}, entre {words.from} et {words.to}, elle arrive
                       chaude chez toi. <span className="text-flame">Tu ouvres, tu goûtes, tu devines.</span> Il y
                       en a {box.weeklyStock}, pas une de plus.
                     </p>
@@ -247,16 +262,17 @@ export default async function Home() {
                 {chef.name}
               </h2>
               <p className="max-w-xl text-lg leading-relaxed font-medium">
-                Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant lundi 12h30,
-                elle cuisine, et ta box arrive chaude entre 18h et 20h, à {box.city}. Il y en a{" "}
+                Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant {words.closing},
+                elle cuisine, et ta box arrive chaude entre {words.from} et {words.to}, à {box.city}. Il y en a{" "}
                 {box.weeklyStock}, pas une de plus.
               </p>
             </div>
           </div>
         </section>
 
-        <WeekPanel clues={week?.clues ?? null} price={price} />
+        <WeekPanel clues={week?.clues ?? null} price={price} words={words} />
       </main>
+      {getDb() && getLlm() && <ChatBubble />}
     </div>
   );
 }

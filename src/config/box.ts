@@ -5,9 +5,11 @@ export const box = {
   city: "Cotonou",
   priceXof: 5000, // livraison comprise ; modifiable par semaine dans /equipe
   weeklyStock: 150, // fixe
+  maxPerOrder: 5, // pour qu'une seule personne ne vide pas le stock
   // Bénin : UTC+1 toute l’année, sans heure d’été.
   timeZone: "Africa/Porto-Novo",
   utcOffsetMinutes: 60,
-  cutoff: { hour: 12, minute: 30 }, // le lundi
+  // Valeurs de la première semaine (un lundi) ; ensuite tout se règle dans /equipe.
+  cutoff: { hour: 12, minute: 30 },
   delivery: { startHour: 18, endHour: 20, slotMinutes: 30 },
 } as const;

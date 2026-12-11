@@ -4,8 +4,9 @@ import { CodeLogin } from "@/components/CodeLogin";
 import { box } from "@/config/box";
 import { chefPhotoUrl, getChef } from "@/lib/chef";
 import { getDb } from "@/lib/db";
+import { getLlm } from "@/lib/llm";
 import { formatDay, formatPrice } from "@/lib/format";
-import { getDashboard, listWeeks, nextMondayToPrepare } from "@/lib/team";
+import { getDashboard, listWeeks, nextTimetable } from "@/lib/team";
 import { currentTeamEmail } from "@/lib/team-session";
 import { confirmTeamCode, prepareWeek, sendTeamCode, teamLogout } from "./actions";
 import { ChefForm } from "./ChefForm";
@@ -51,7 +52,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
   const [data, weeks, next, chef] = await Promise.all([
     getDashboard(db, semaine, now),
     listWeeks(db),
-    nextMondayToPrepare(db, now),
+    nextTimetable(db, now),
     view === "cheffe" ? getChef(db) : null,
   ]);
   const title = VIEWS.find((v) => v.id === view)!.label;
@@ -97,7 +98,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
           </div>
           <form action={prepareWeek}>
             <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl border border-dashed border-line px-3 text-left text-sm font-extrabold">
-              + Préparer le {day(next)}
+              + Préparer le {day(next.day)}
             </button>
           </form>
         </nav>
@@ -121,13 +122,13 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
           </section>
         )}
 
-        {!data && view !== "cheffe" && <p className="text-ash">Aucune semaine. Prépare le prochain lundi depuis la barre.</p>}
+        {!data && view !== "cheffe" && <p className="text-ash">Aucune semaine. Prépare la première depuis la barre.</p>}
 
         {data && view === "commandes" && (
           <>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <Stat label="Commandes payées" value={`${data.confirmed} sur ${data.week.capacity}`} />
-              <Stat label="Livraisons validées" value={`${data.delivered} sur ${data.confirmed}`} />
+              <Stat label="Box payées" value={`${data.confirmed} sur ${data.week.capacity}`} />
+              <Stat label="Box livrées" value={`${data.delivered} sur ${data.confirmed}`} />
               <Stat label="Paiements en cours" value={String(data.pending)} />
             </dl>
             <section aria-label="Commandes par créneau" className={panel}>
@@ -138,7 +139,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
 
         {data && view === "semaine" && (
           <section aria-label="La semaine" className={`${panel} max-w-2xl`}>
-            <WeekForm week={data.week} slots={data.slots} />
+            <WeekForm canGenerate={getLlm() !== null} week={data.week} slots={data.slots} />
           </section>
         )}
 

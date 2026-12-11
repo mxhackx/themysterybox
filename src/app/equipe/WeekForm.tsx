@@ -2,31 +2,57 @@ import { box } from "@/config/box";
 import { ALLERGIES } from "@/lib/allergies";
 import { MAX_PRICE, MIN_PRICE, type Dashboard } from "@/lib/team";
 import { ActionForm } from "./ActionForm";
+import { ClueField } from "./ClueField";
 import { saveWeek } from "./actions";
 
 const input = "min-h-11 w-full rounded-xl border border-line bg-night px-3 py-2";
 const label = "flex flex-col gap-1.5 text-[13px] font-bold";
 
-const CLUES = ["Indice 1 · visible sur l’accueil", "Indice 2 · après le paiement", "Indice 3 · samedi à 12h"];
+const CLUES = ["Indice 1 · visible sur l’accueil", "Indice 2 · après le paiement", "Indice 3 · 30 min avant la livraison"];
 
-export function WeekForm({ week, slots }: Pick<Dashboard, "week" | "slots">) {
+export function WeekForm({ week, slots, canGenerate }: Pick<Dashboard, "week" | "slots"> & { canGenerate: boolean }) {
   return (
     // `key` : changer de semaine remet les champs à ses valeurs.
     <ActionForm key={week.id} action={saveWeek} className="flex flex-col gap-4">
       <input type="hidden" name="weekId" value={week.id} />
+      <fieldset className="grid grid-cols-2 gap-3">
+        <legend className="sr-only">Livraison et réservations</legend>
+        <label className={label}>
+          Jour de livraison
+          <input name="day" type="date" defaultValue={week.deliveryDate} readOnly={week.locked} required className={input} />
+        </label>
+        <label className={label}>
+          Fermeture des réservations
+          <input name="closesAt" type="datetime-local" defaultValue={week.closesAt} required className={input} />
+        </label>
+        <label className={label}>
+          Livraison à partir de
+          <input name="start" type="time" step={1800} defaultValue={week.start} readOnly={week.locked} required className={input} />
+        </label>
+        <label className={label}>
+          Livraison jusqu’à
+          <input name="end" type="time" step={1800} defaultValue={week.end} readOnly={week.locked} required className={input} />
+        </label>
+        <p className="col-span-2 text-[13px] text-muted">
+          {week.locked
+            ? "Des box sont réservées : le jour et les heures de livraison ne changent plus."
+            : "Si tu changes les heures, les places sont réparties à parts égales."}
+        </p>
+      </fieldset>
       <label className={label}>
         Plat secret (équipe seulement)
         <input name="dish" defaultValue={week.dish} required maxLength={120} className={input} />
       </label>
       <label className={label}>
         Description du plat (équipe seulement)
-        <textarea name="description" defaultValue={week.description} rows={4} maxLength={600} placeholder="Ingrédients, accompagnement, façon de servir…" className={input} />
+        <textarea name="description" defaultValue={week.description} rows={4} maxLength={600} placeholder="Cuisson, accompagnement, façon de servir…" className={input} />
+      </label>
+      <label className={label}>
+        Ingrédients (équipe seulement)
+        <textarea name="ingredients" defaultValue={week.ingredients} rows={3} maxLength={600} placeholder="Poisson, tomate, piment, huile d’arachide…" className={input} />
       </label>
       {CLUES.map((title, i) => (
-        <label key={title} className={label}>
-          {title}
-          <textarea name={`clue${i + 1}`} defaultValue={week.clues[i]} rows={2} maxLength={160} className={input} />
-        </label>
+        <ClueField key={title} rank={i} title={title} defaultValue={week.clues[i]} canGenerate={canGenerate} className={input} />
       ))}
 
       <fieldset>
@@ -46,7 +72,7 @@ export function WeekForm({ week, slots }: Pick<Dashboard, "week" | "slots">) {
         <input name="price" type="number" min={MIN_PRICE} max={MAX_PRICE} defaultValue={week.price} required className={input} />
       </label>
       <fieldset>
-        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau ({box.weeklyStock} box par lundi)</legend>
+        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau ({box.weeklyStock} box par livraison)</legend>
         <div className="grid grid-cols-4 gap-2">
           {slots.map((slot) => (
             <label key={slot.id} className={label}>

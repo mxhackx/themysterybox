@@ -59,12 +59,13 @@ export function PaymentStatus({ orderId, operator, price, simulation, onRetry, o
           <RevealBox clue={order.clue}>
             <div className="w-full animate-appear rounded-2xl bg-cream p-5 text-center text-night">
               <p className="text-[13px] font-extrabold">
-                Ton ticket · {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
+                {order.quantity} box · {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
               </p>
               <p className="mt-3 text-xs">Code à donner au livreur</p>
               <p className="text-5xl font-extrabold tracking-[0.2em]">{order.code}</p>
             </div>
           </RevealBox>
+          <p className="text-sm font-bold">Indice 3 à {order.clue3At}, dans « Mon compte ».</p>
           <p className={hint}>Fais une capture de cet écran pour garder ton code et ton indice.</p>
         </div>
         <button type="button" onClick={onDone} className={`${primaryButton} shrink-0`}>

@@ -4,16 +4,17 @@ type Props = {
   day: string;
   slots: SlotAvailability[];
   selected: number | null;
+  quantity: number;
   onSelect: (id: number) => void;
 };
 
-export function SlotStep({ day, slots, selected, onSelect }: Props) {
+export function SlotStep({ day, slots, selected, quantity, onSelect }: Props) {
   return (
     <>
       <h2 className="text-[15px] font-extrabold first-letter:uppercase">{day}</h2>
       <div role="group" aria-label="Heure de livraison">
         {slots.map((slot) => {
-          const full = slot.remaining === 0;
+          const full = slot.remaining < quantity;
           const on = slot.id === selected && !full;
           return (
             <button
@@ -30,7 +31,7 @@ export function SlotStep({ day, slots, selected, onSelect }: Props) {
             >
               <span className={`text-[26px] font-extrabold ${full ? "line-through" : ""}`}>{slot.time}</span>
               <span className="text-sm font-bold">
-                {full ? "Complet" : `${slot.remaining} place${slot.remaining > 1 ? "s" : ""}`}
+                {slot.remaining === 0 ? "Complet" : `${slot.remaining} place${slot.remaining > 1 ? "s" : ""}`}
               </span>
             </button>
           );
