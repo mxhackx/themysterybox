@@ -14,6 +14,7 @@ npm ci
 cp .env.example .env.local   # puis renseigner DATABASE_URL
 npm run db:migrate           # à relancer après chaque changement du schéma
 npm run db:seed              # semaine de démonstration, jamais en production
+npm run db:demo              # seulement les trois plats passés fictifs, avec leurs photos
 npm run dev
 ```
 
