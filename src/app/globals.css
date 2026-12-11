@@ -347,7 +347,7 @@ body {
   --color-line: #8a8a93;
   --color-hairline: #e4e4e7;
   --color-off: #e4e4e7;
-  --color-flame: #c2410c;
+  --color-flame: #a34a1c; /* marron orange des boutons */
   --color-amber: #92400e;
   --color-red: #c81e2e;
 }

@@ -36,9 +36,9 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]["id"];
 
-/* Ligne de la barre latérale : l'élément courant est noir. */
+/* Ligne de la barre latérale : l'élément courant est en couleur. */
 const item = (on: boolean) =>
-  `flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${on ? "bg-cream text-night" : "hover:bg-hairline"}`;
+  `flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${on ? "bg-flame text-night" : "hover:bg-hairline"}`;
 const group = "px-3 text-xs font-extrabold text-muted uppercase max-md:sr-only";
 const row = "flex flex-wrap gap-1 md:flex-col md:flex-nowrap";
 
@@ -84,7 +84,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
                 key={w.id}
                 href={`/equipe?vue=${view}&semaine=${w.id}`}
                 aria-current={w.id === data?.week.id ? "true" : undefined}
-                // Gris et non noir : le noir désigne la rubrique ouverte.
+                // Gris : la couleur désigne la rubrique ouverte.
                 className={`${item(false)} ${w.id === data?.week.id ? "bg-hairline" : ""}`}
               >
                 <span className="inline-block first-letter:uppercase">{day(w.deliveryDate)}</span>
