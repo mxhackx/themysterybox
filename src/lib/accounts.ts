@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
 import type { Details, Operator } from "./order-input";
+import { served } from "./dishes";
 import { clue3Time, publishedClue3 } from "./orders";
 import { weekdayOf } from "./schedule";
 
@@ -192,6 +193,9 @@ export type AccountOrder = {
   clues: (string | null)[] | null;
   /** « lundi à 17h30 » : quand l'indice 3 arrive. */
   clue3At: string;
+  /** Nom et photo : `null` tant que la livraison de la semaine n'est pas terminée. */
+  dish: string | null;
+  photo: { weekId: number; version: number } | null;
 };
 
 /** Commandes utiles au client : payées, livrées ou en cours de paiement. */
@@ -200,7 +204,10 @@ export async function listOrders(db: Pool, accountId: number, now: Date): Promis
     `select o.id, o.statut, o.code_livraison, w.date_livraison::text as day,
        to_char(s.heure, 'HH24"h"MI') as time,
        o.quantite,
-       nullif(w.indice_1, '') as c1, nullif(w.indice_2, '') as c2, ${publishedClue3(2)} as c3
+       nullif(w.indice_1, '') as c1, nullif(w.indice_2, '') as c2, ${publishedClue3(2)} as c3,
+       w.id as week_id,
+       case when ${served(2)} then nullif(nullif(w.plat_secret, 'À définir'), 'Plat à définir') end as dish,
+       case when ${served(2)} and w.photo is not null then w.photo_version end as photo_version
      from orders o join slots s on s.id = o.slot_id join weeks w on w.id = o.week_id
      where o.account_id = $1
        and (o.statut in ('paye', 'livre') or (o.statut = 'en_attente' and o.expire_a > $2))
@@ -217,6 +224,8 @@ export async function listOrders(db: Pool, accountId: number, now: Date): Promis
       status: pending ? "pending" : o.statut === "livre" ? "delivered" : "paid",
       code: pending ? null : o.code_livraison,
       clues: pending ? null : [o.c1, o.c2, o.c3],
+      dish: o.dish,
+      photo: o.photo_version === null ? null : { weekId: o.week_id, version: o.photo_version },
       clue3At: `${weekdayOf(o.day)} à ${clue3Time(o.time)}`,
     };
   });

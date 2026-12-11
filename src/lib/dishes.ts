@@ -7,7 +7,7 @@ import { isAcceptablePhoto } from "./photo";
 export type PastDish = { id: number; day: string; dish: string; clue: string | null; photoVersion: number | null };
 
 /** Vrai quand la livraison de la semaine `w` est terminée. `n` numérote le paramètre « maintenant ». */
-const served = (n: number) =>
+export const served = (n: number) =>
   `(w.date_livraison + interval '${box.delivery.slotMinutes} minutes'
      + (select max(heure) from slots where week_id = w.id and ouvert)) at time zone 'Africa/Porto-Novo' <= $${n}`;
 
