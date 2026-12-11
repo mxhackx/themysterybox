@@ -10,9 +10,9 @@ import { box } from "@/config/box";
 import { chefPhotoUrl, defaultChef, getChef, type Chef } from "@/lib/chef";
 import type { Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
-import { formatPrice } from "@/lib/format";
+import { formatDay, formatPrice } from "@/lib/format";
 import { getLlm } from "@/lib/llm";
-import { getOpenWeek, getTimetable } from "@/lib/orders";
+import { getOpenWeek, getTimetable, listPastDishes, type PastDish } from "@/lib/orders";
 import { defaultTimetable, describeTimetable } from "@/lib/schedule";
 import { currentAccount } from "@/lib/session";
 
@@ -151,6 +151,27 @@ function WeekPanel({ clues, price, words }: { clues: (string | null)[] | null; p
   );
 }
 
+function PastDishes({ dishes }: { dishes: PastDish[] }) {
+  if (dishes.length === 0) return null;
+  return (
+    <section aria-labelledby="avant-titre" className={`${section} pt-16`}>
+      <p className={`${eyebrow} text-amber`}>Déjà servis</p>
+      <h2 id="avant-titre" className="mt-2 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-[1.12]">
+        Les box d’avant
+      </h2>
+      <ul className="mt-6 grid gap-3 md:grid-cols-3">
+        {dishes.map((past) => (
+          <li key={past.day} className="flex flex-col gap-2 rounded-[28px] bg-panel p-6">
+            <p className="text-sm font-bold text-ash first-letter:uppercase">{formatDay(new Date(`${past.day}T12:00:00Z`))}</p>
+            <h3 className="font-display text-2xl leading-tight text-balance break-words">{past.dish}</h3>
+            {past.clue && <p className="text-sm leading-relaxed text-ash">L’indice disait : «&nbsp;{past.clue}&nbsp;»</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** La page reste consultable si la base est absente ou en panne. */
 async function openWeek(now: Date) {
   const db = getDb();
@@ -173,6 +194,17 @@ async function timetable(now: Date) {
   }
 }
 
+async function pastDishes(now: Date) {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    return await listPastDishes(db, now);
+  } catch (error) {
+    console.error("Lecture des anciens plats impossible", error);
+    return [];
+  }
+}
+
 async function currentChef(): Promise<Chef> {
   const db = getDb();
   if (!db) return defaultChef;
@@ -192,6 +224,7 @@ export default async function Home() {
   const stock = week?.stock ?? box.weeklyStock;
   const chef = await currentChef();
   const words = describeTimetable(await timetable(now));
+  const dishes = await pastDishes(now);
 
   return (
     <div className="overflow-x-clip">
@@ -270,6 +303,8 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        <PastDishes dishes={dishes} />
 
         <WeekPanel clues={week?.clues ?? null} price={price} words={words} />
       </main>
