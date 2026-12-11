@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { SendCodeResult } from "@/app/compte/actions";
 import { consumeCode, issueCode, normalizeEmail } from "@/lib/accounts";
+import { saveChef } from "@/lib/chef";
 import { getDb } from "@/lib/db";
 import { getMailer } from "@/lib/mailer";
 import { createTeamSession, createWeek, isTeamEmail, updateWeek, validateDelivery } from "@/lib/team";
@@ -81,6 +82,17 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
     },
     new Date(),
   );
+  if (error) return { ok: false, text: error };
+  refresh();
+  return { ok: true, text: "Enregistré." };
+}
+
+export async function saveChefProfile(form: FormData): Promise<FormMessage> {
+  const db = await teamDb();
+  if (!db) return DENIED;
+  const file = form.get("photo");
+  const photo = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : null;
+  const error = await saveChef(db, String(form.get("name") ?? ""), photo);
   if (error) return { ok: false, text: error };
   refresh();
   return { ok: true, text: "Enregistré." };

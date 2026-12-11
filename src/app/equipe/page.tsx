@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeLogin } from "@/components/CodeLogin";
 import { box } from "@/config/box";
+import { chefPhotoUrl, getChef } from "@/lib/chef";
 import { getDb } from "@/lib/db";
 import { formatDay, formatPrice } from "@/lib/format";
 import { getDashboard, listWeeks, nextMondayToPrepare } from "@/lib/team";
 import { currentTeamEmail } from "@/lib/team-session";
 import { confirmTeamCode, prepareWeek, sendTeamCode, teamLogout } from "./actions";
+import { ChefForm } from "./ChefForm";
 import { OrderList } from "./OrderList";
 import { WeekForm } from "./WeekForm";
 
@@ -32,6 +34,7 @@ const VIEWS = [
   { id: "commandes", label: "Commandes" },
   { id: "semaine", label: "La semaine" },
   { id: "remboursements", label: "Remboursements" },
+  { id: "cheffe", label: "La cheffe" },
 ] as const;
 
 type View = (typeof VIEWS)[number]["id"];
@@ -45,10 +48,11 @@ const row = "flex flex-wrap gap-1 md:flex-col md:flex-nowrap";
 async function Team({ semaine, creneau, view }: { semaine: number | null; creneau: number | null; view: View }) {
   const db = getDb()!;
   const now = new Date();
-  const [data, weeks, next] = await Promise.all([
+  const [data, weeks, next, chef] = await Promise.all([
     getDashboard(db, semaine, now),
     listWeeks(db),
     nextMondayToPrepare(db, now),
+    view === "cheffe" ? getChef(db) : null,
   ]);
   const title = VIEWS.find((v) => v.id === view)!.label;
 
@@ -108,10 +112,16 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
       <main className="flex min-w-0 flex-1 flex-col gap-6 px-5 py-6 md:px-8">
         <h1 className="font-display text-3xl">
           {title}
-          {data && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
+          {data && view !== "cheffe" && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
         </h1>
 
-        {!data && <p className="text-ash">Aucune semaine. Prépare le prochain lundi depuis la barre.</p>}
+        {chef && (
+          <section aria-label="La cheffe" className={`${panel} max-w-2xl`}>
+            <ChefForm name={chef.name} photoUrl={chefPhotoUrl(chef)} />
+          </section>
+        )}
+
+        {!data && view !== "cheffe" && <p className="text-ash">Aucune semaine. Prépare le prochain lundi depuis la barre.</p>}
 
         {data && view === "commandes" && (
           <>

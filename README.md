@@ -78,6 +78,8 @@ npm run dev
   créneau (150 box par lundi, fixe),
   voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
   remboursements.
+- Le nom et la photo de la cheffe se changent dans la rubrique « La cheffe » (photo en base, réduite
+  dans le navigateur).
 - Accès : les e-mails de `ADMIN_EMAILS`, avec un code à usage unique ; session de 12 heures,
   distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès aussitôt.
 - Un créneau ne peut pas descendre sous les box déjà prises, ni le total sous 150 places. Si les allergènes changent après une
