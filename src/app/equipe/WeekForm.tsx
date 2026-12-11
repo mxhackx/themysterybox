@@ -1,5 +1,5 @@
 import { box } from "@/config/box";
-import { ALLERGIES } from "@/lib/allergies";
+import { ALLERGIES, EXTRA_ALLERGENS } from "@/lib/allergies";
 import { MAX_PRICE, MIN_PRICE, type Dashboard } from "@/lib/team";
 import { ActionForm } from "./ActionForm";
 import { ClueField } from "./ClueField";
@@ -11,6 +11,8 @@ const label = "flex flex-col gap-1.5 text-[13px] font-bold";
 const CLUES = ["Indice 1 · visible sur l’accueil", "Indice 2 · après le paiement", "Indice 3 · 30 min avant la livraison"];
 
 export function WeekForm({ week, slots, canGenerate }: Pick<Dashboard, "week" | "slots"> & { canGenerate: boolean }) {
+  const common = ALLERGIES.filter((a) => a.id !== "aucune" && a.id !== "autre");
+  const others = week.allergens.filter((value) => !common.some((a) => a.id === value));
   return (
     // `key` : changer de semaine remet les champs à ses valeurs.
     <ActionForm key={week.id} action={saveWeek} className="flex flex-col gap-4">
@@ -55,16 +57,30 @@ export function WeekForm({ week, slots, canGenerate }: Pick<Dashboard, "week" | 
         <ClueField key={title} rank={i} title={title} defaultValue={week.clues[i]} canGenerate={canGenerate} className={input} />
       ))}
 
-      <fieldset>
+      {/* `key` : les allergènes trouvés par l'IA remplacent les champs affichés. */}
+      <fieldset key={week.allergens.join()} className="flex flex-col gap-2">
         <legend className="text-[13px] font-bold">Allergènes de la box</legend>
         <div className="flex flex-wrap gap-x-5">
-          {ALLERGIES.filter((a) => a.id !== "aucune" && a.id !== "autre").map((a) => (
+          {common.map((a) => (
             <label key={a.id} className="flex min-h-11 items-center gap-2 font-bold">
               <input type="checkbox" name="allergens" value={a.id} defaultChecked={week.allergens.includes(a.id)} className="size-5 accent-flame" />
               {a.label}
             </label>
           ))}
         </div>
+        <label className={label}>
+          Autres (séparés par des virgules)
+          <input name="otherAllergens" defaultValue={others.join(", ")} maxLength={300} placeholder={EXTRA_ALLERGENS.slice(0, 4).join(", ")} className={input} />
+        </label>
+        {canGenerate && (
+          <>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input type="checkbox" name="allergensAi" defaultChecked={week.allergensAi} className="size-5 shrink-0 accent-flame" />
+              Chercher les allergènes avec l’IA dans la description et les ingrédients
+            </label>
+            <p className="text-[13px] text-muted">À l’enregistrement, elle ajoute ceux qu’elle trouve et n’en retire jamais. Vérifie toujours.</p>
+          </>
+        )}
       </fieldset>
 
       <label className={label}>

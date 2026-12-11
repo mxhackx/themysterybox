@@ -2,7 +2,7 @@
 // ni le nom du plat, ni sa description, ni l'indice réservé aux clients. Il ne peut pas les révéler.
 import type { Pool } from "pg";
 import { box } from "@/config/box";
-import { ALLERGIES } from "./allergies";
+import { allergenLabel } from "./allergies";
 import { formatPrice } from "./format";
 import type { Message } from "./llm";
 import type { OpenWeek } from "./orders";
@@ -16,7 +16,7 @@ const PER_DAY = 600; // plafond de dépense, tous visiteurs confondus
 
 export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): string {
   const t = describeTimetable(timetable);
-  const allergens = week?.allergens.map((id) => ALLERGIES.find((a) => a.id === id)?.label ?? id) ?? [];
+  const allergens = week?.allergens.map(allergenLabel) ?? [];
   const price = formatPrice(week?.price ?? box.priceXof);
   const facts = [
     `Un seul plat par semaine, secret jusqu'à l'ouverture de la box. Il est cuisiné le ${t.weekday} à ${box.city}.`,

@@ -137,3 +137,6 @@ alter table slots add column if not exists ouvert boolean not null default true;
 
 -- Plusieurs box par commande : même créneau, même adresse, un seul code.
 alter table orders add column if not exists quantite integer not null default 1 check (quantite > 0);
+
+-- L'équipe laisse (ou non) l'IA chercher les allergènes à l'enregistrement.
+alter table weeks add column if not exists allergenes_ia boolean not null default false;
