@@ -102,7 +102,8 @@ function WeekPanel({ open, mine, price, words }: PanelProps) {
     : clueInfo.map((info) => info.locked);
   return (
     <section className={`${section} pt-16 pb-6 md:pb-10`}>
-      <div className="relative overflow-hidden rounded-[36px] bg-linear-to-b from-panel via-wine to-crimson">
+      <div className="relative overflow-hidden rounded-[36px] bg-clay">
+        <div aria-hidden="true" className="motif absolute inset-0" />
         {/* Objets flottants, sur les côtés quand il y a la place. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
           <div className="absolute top-16 -left-16 size-72 -rotate-12 xl:-left-6 xl:size-80">
@@ -245,7 +246,7 @@ export default async function Home() {
           header={<Header hasWeek={Boolean(week ?? mine)} account={account} weekday={words.weekday} />}
           slides={[
             {
-              tone: "bg-panel",
+              tone: "motif bg-clay",
               background: <Glow />,
               content: (
                 <div className="grid w-full grid-cols-1 items-center gap-2 p-3 sm:p-5 md:grid-cols-2">
@@ -268,7 +269,7 @@ export default async function Home() {
               ),
             },
             {
-              tone: "bg-panel",
+              tone: "motif bg-clay",
               content: (
                 <div className="grid w-full items-center gap-4 px-7 py-10 md:grid-cols-[1.7fr_1fr] md:px-14 md:py-8 xl:px-20 2xl:px-28 2xl:py-20">
                   <div className="flex min-w-0 flex-col items-center gap-6 text-center md:text-left">
@@ -297,9 +298,9 @@ export default async function Home() {
 
       <main>
         <section id="chef" aria-labelledby="chef-titre" className={`${section} pt-16`}>
-          <div className="grid overflow-hidden rounded-[36px] bg-panel md:grid-cols-2">
+          <div className="grid overflow-hidden rounded-[36px] bg-garnet md:grid-cols-2">
             <div className="relative aspect-[4/5] md:aspect-auto md:min-h-[36rem]">
-              <img src={chefPhotoUrl(chef)} alt="" width={900} height={1350} loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_20%]" />
+              <img src={chefPhotoUrl(chef)} alt="" width={900} height={1350} loading="lazy" className={"absolute inset-0 size-full object-cover object-[50%_20%] sepia-[0.35]"} />
             </div>
             <div className="flex flex-col items-center justify-center gap-5 px-6 py-10 text-center md:items-start md:px-12 md:text-left xl:px-20">
               <p className={`${eyebrow} text-amber`}>Le chef</p>

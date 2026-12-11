@@ -127,7 +127,7 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs partent
 
 ## Design
 
-- Noir et couleurs chaudes. Titres en Gasoek One, texte en Manrope, tutoiement.
+- Terracotta, brun et crème. Titres en Gasoek One, texte en Manrope, tutoiement.
 - La marmite et la box sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`, puis
   conversion en WebP dans `public/3d/`. La vapeur vient de
   `python3 scripts/steam.py public/3d/steam.webp`.

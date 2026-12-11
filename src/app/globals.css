@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
-/* Noir et couleurs chaudes. Le violet est réservé au mystère (le « ? »). */
+/* Version terracotta : deux aplats alternés (terracotta et brun) et du crème. */
 @theme {
-  --color-night: #000000;
-  --color-wine: #3a0a10;
-  --color-dusk: #0c0506;
-  --color-panel: #141416;
-  --color-line: #55555e;
-  --color-hairline: #2a2a2e;
-  --color-cream: #f2ecdd;
-  --color-ash: #b9b9bf;
-  --color-muted: #9a9aa3;
-  --color-off: #232327;
-  --color-red: #e5414c;
-  --color-crimson: #be2a34;
-  --color-garnet: #8f1d2c;
-  --color-flame: #ff6a1f;
-  --color-amber: #ffb02e;
+  --color-clay: #9c5436;
+  --color-night: #4e2a1d;
+  --color-wine: #5c3122;
+  --color-dusk: #3b1f15;
+  --color-panel: #623626;
+  --color-line: #a97f69;
+  --color-hairline: #7a4a37;
+  --color-cream: #f4e6d2;
+  --color-ash: #e5d0bb;
+  --color-muted: #cfb2a0;
+  --color-off: #704635;
+  --color-red: #ffab8f;
+  --color-crimson: #9c5436;
+  --color-garnet: #7d3f28;
+  --color-flame: #f6ad76;
+  --color-amber: #ffd199;
   --color-violet: #7c3aed;
 
   --animate-drift: drift 14s ease-in-out infinite alternate;
@@ -327,6 +328,12 @@ body {
     background-color: var(--color-off);
     color: var(--color-muted);
   }
+}
+
+/* Motif géométrique en filigrane sur les aplats. */
+@utility motif {
+  background-image: url("/motif.svg");
+  background-size: 480px;
 }
 
 /* Espace équipe : fond blanc. Mêmes classes que le site, seules les couleurs changent. */
