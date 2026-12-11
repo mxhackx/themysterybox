@@ -13,7 +13,7 @@ nvm use
 npm ci
 cp .env.example .env.local   # puis renseigner DATABASE_URL
 npm run db:migrate           # à relancer après chaque changement du schéma
-npm run db:seed              # semaine de démonstration, jamais en production
+npm run db:seed              # semaine de démonstration et plats passés fictifs
 npm run db:demo              # seulement les trois plats passés fictifs, avec leurs photos
 npm run dev
 ```
@@ -139,15 +139,20 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs partent
 
 ## Avant la mise en ligne
 
+Au déploiement en production, Vercel lance `vercel-build` : schéma mis à jour, puis données de
+démonstration qui manquent (semaine à venir si la base est vide, trois derniers lundis servis s'il n'y a
+aucun plat passé). La semaine à venir ainsi créée est fictive (plat, indices, allergènes) : la corriger
+dans `/equipe` avant d'ouvrir le paiement réel.
+
+Pied de page (contact, `/mentions-legales`, `/confidentialite`) : le numéro est `box.contact`.
+
 Scores Lighthouse, contrôles de sécurité, SEO et risques connus : [docs/qualite.md](docs/qualite.md).
 
 - Variables de production, `npm run db:migrate`, domaine vérifié chez Resend, boutique FeexPay et
   webhook.
-- Mentions légales, conditions de vente (dont l'absence de remboursement) et confidentialité (FeexPay,
-  Resend, Groq).
-- Contacts de l'équipe : rien n'est encore affiché au client.
+- Mentions légales et confidentialité à faire relire par le client ; compléter `box.seller`.
 - Suppression de compte et purge des données personnelles.
-- Mesures Lighthouse et test d'intrusion à réaliser et à consigner.
+- Refaire les mesures de [docs/qualite.md](docs/qualite.md) sur l'adresse en ligne.
 
 ## À confirmer avec le client
 
@@ -159,4 +164,4 @@ Scores Lighthouse, contrôles de sécurité, SEO et risques connus : [docs/quali
 | Maximum par commande | 5 box |
 | Nom du chef | Koffi Adjovi (fictif) |
 | Coût de revient visé | Inconnu |
-| Contacts | À fournir |
+| Contact | +22959831293 (à vérifier : les numéros béninois ont dix chiffres, commençant par 01) |
