@@ -84,6 +84,7 @@ export type Dashboard = {
     capacity: number;
     allergens: string[];
     allergensAi: boolean;
+    photoVersion: number | null;
     clues: [string, string, string];
   };
   confirmed: number;
@@ -105,6 +106,7 @@ export async function listWeeks(db: Pool): Promise<{ id: number; deliveryDate: s
 export async function getDashboard(db: Pool, weekId: number | null, now: Date): Promise<Dashboard | null> {
   const found = await db.query(
     `select id, date_livraison::text as day, cloture_a, plat_secret, description, ingredients, prix, capacite_totale, allergenes, allergenes_ia,
+       case when photo is not null then photo_version end as photo_version,
        indice_1, indice_2, indice_3
      from weeks
      where ($1::int is null or id = $1)
@@ -177,6 +179,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       capacity: week.capacite_totale,
       allergens: week.allergenes,
       allergensAi: week.allergenes_ia,
+      photoVersion: week.photo_version,
       clues: [week.indice_1, week.indice_2, week.indice_3],
     },
     confirmed: boxes(list),

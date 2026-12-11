@@ -1,9 +1,8 @@
 // Le chef présenté sur l'accueil : nom et photo, modifiables dans l'espace équipe.
 import type { Pool } from "pg";
 import { box } from "@/config/box";
+import { isAcceptablePhoto } from "./photo";
 
-/** Sous la limite d'envoi d'une action serveur (1 Mo). */
-export const MAX_CHEF_PHOTO_BYTES = 900_000;
 const MAX_NAME = 60;
 
 export type Chef = {
@@ -28,11 +27,7 @@ export async function getChef(db: Pool): Promise<Chef> {
 export async function saveChef(db: Pool, rawName: string, photo: Buffer | null): Promise<string> {
   const name = rawName.trim();
   if (!name || name.length > MAX_NAME) return `Le nom fait de 1 à ${MAX_NAME} caractères.`;
-  if (photo) {
-    // Le navigateur envoie du JPEG : on vérifie la signature et le poids.
-    const jpeg = photo.length > 3 && photo[0] === 0xff && photo[1] === 0xd8 && photo[2] === 0xff;
-    if (!jpeg || photo.length > MAX_CHEF_PHOTO_BYTES) return "Cette image n’a pas pu être enregistrée.";
-  }
+  if (photo && !isAcceptablePhoto(photo)) return "Cette image n’a pas pu être enregistrée.";
   await db.query(
     `insert into chef as c (nom, photo) values ($1, $2)
      on conflict (id) do update set nom = excluded.nom,
