@@ -1,16 +1,18 @@
 # La box du lundi
 
-Un plat secret par semaine, commandé en ligne avant le lundi 12h30 et livré chaud le soir.
+Un chef cuisine un seul plat par semaine, au contenu secret. On commande et on paie en ligne, la box
+arrive chaude le jour de la livraison. Par défaut : commandes jusqu'au lundi 12h30, livraison le soir
+de 18h à 20h à Cotonou, 150 box à 5 000 F CFA.
 
 ## Démarrer
 
-Node 24 (voir `.nvmrc`).
+Node 24 (voir `.nvmrc`) et Postgres 16.
 
 ```bash
 nvm use
 npm ci
 cp .env.example .env.local   # puis renseigner DATABASE_URL
-npm run db:migrate
+npm run db:migrate           # à relancer après chaque changement du schéma
 npm run db:seed              # semaine de démonstration, jamais en production
 npm run dev
 ```
@@ -22,98 +24,129 @@ npm run dev
 | `npm test` | Tests. Ceux de la base demandent `TEST_DATABASE_URL`, une base **jetable** (elle est vidée) |
 | `npm run build` | Build de production |
 
-## Choix techniques
+La CI (`.github/workflows/`) lance lint, types, tests, build et audit des dépendances.
 
-- Next.js (App Router), TypeScript, Tailwind CSS.
-- CSP stricte avec un nonce par requête (`src/proxy.ts`). Les pages sont donc rendues à chaque requête.
-- Les règles de temps sont calculées côté serveur (`src/lib/schedule.ts`).
+## Variables d'environnement
 
-## Commandes et paiement
+Le détail est dans `.env.example`.
 
-- Le formulaire est en deux étapes : allergies et horaire, puis informations et paiement.
-- Une réservation verrouille la semaine le temps de compter les places : pas de survente.
-- La place est gardée 10 minutes. Elle est libérée en cas de refus ou à l'expiration.
-- Seul `recordPaymentResult` confirme une commande. Un webhook reçu deux fois ne change rien.
-- Un paiement arrivé trop tard, sans place restante, laisse la commande `annule` avec un paiement
-  `reussi` : il est **à rembourser**.
-- Une seule commande en attente par numéro de contact, dix par adresse IP.
-- Sans base ou sans prestataire de paiement, la commande est fermée. `PAYMENT_PROVIDER=simulation`
-  sert au développement et est ignoré sur l'environnement de production Vercel.
+| Variable | Sans elle |
+|---|---|
+| `DATABASE_URL` | Pas de commande, accueil sans semaine |
+| `PAYMENT_PROVIDER`, `FEEXPAY_*` | Commandes fermées |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Ni code de connexion ni reçu |
+| `ADMIN_EMAILS` | Personne n'entre dans `/equipe` |
+| `LLM_PROVIDER`, `GROQ_API_KEY` | Pas d'indices générés, ni de recherche d'allergènes, ni de chat |
+| `NEXT_PUBLIC_SITE_URL` | Adresse Vercel utilisée pour le SEO |
 
-### FeexPay
+## Le parcours client
 
-- `PAYMENT_PROVIDER=feexpay` avec les variables `FEEXPAY_*` de `.env.example`.
-- Bac à sable : seuls les numéros de test passent (fin `00` accepté, `01` refusé, `05` accepté
-  après 20 s). Il est refusé sur l'environnement de production Vercel.
-- Le statut est toujours relu chez FeexPay : pendant que le client attend, et à la réception du
-  webhook `/api/feexpay/webhook` (à déclarer dans leur tableau de bord).
-- Les remboursements se font à la main depuis FeexPay ; la liste est dans `/equipe`.
+- Accueil : le chef, l'indice 1, le compte à rebours, le prix.
+- Commande en deux étapes : allergies, nombre de box et horaire, puis informations et paiement.
+- 1 à 5 box par commande (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur.
+- Une box payée n'est pas remboursée ; c'est écrit avant le bouton de paiement.
+- Indice 2 : dès le paiement. Indice 3 : 30 minutes avant le créneau du client, dans « Mon compte ».
+- Le client ne voit jamais le plat, sa description ni ses ingrédients, seulement les indices et les
+  allergènes.
 
-## Design
+## Espace équipe (`/equipe`)
 
-- Terracotta, brun et crème ; le « ? » est un simple caractère, pour éviter l'aspect jeu.
-- La marmite (accueil) et la box (formulaire, paiement) sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`,
-  puis conversion en WebP dans `public/3d/`.
-  La vapeur vient de `python3 scripts/steam.py public/3d/steam.webp`.
-- Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
-- La commande s’ouvre en fenêtre sur ordinateur et en plein écran sur téléphone.
-- L’indice 2 n’est envoyé qu’aux commandes payées, avec une animation d’ouverture de la box.
-- La photo de la cheffe est provisoire (une autre personne, droits non acquis) : la remplacer par celle de la
-  vraie cheffe avant la mise en ligne. Les logos des opérateurs restent la propriété de leurs marques.
+Accès réservé aux e-mails de `ADMIN_EMAILS`, avec un code à usage unique ; session de 12 heures,
+distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès aussitôt.
 
-## Comptes
+- **Commandes** : suivi en pipeline, « À préparer », « Prête », « En route », « Livrée ». Filtre par
+  créneau. La livraison ne se valide qu'avec le code du client.
+- **La semaine** : jour de livraison, heures, fermeture des réservations, plat, description,
+  ingrédients, indices, allergènes, prix, stock et places par créneau. Une nouvelle semaine reprend le
+  jour, les heures, la fermeture, le prix et le stock de la précédente.
+- **Paiements sans box** : argent arrivé après la libération de la place. Le client n'a pas de box :
+  à lui rendre depuis FeexPay.
+- **Le chef** : nom et photo affichés sur l'accueil.
 
-- Créé à la première commande, sans mot de passe. L'accueil montre alors l'avatar du client.
-- Saisir l'e-mail d'un autre n'ouvre pas son compte : la session automatique ne vaut que pour un
-  e-mail nouveau. Sinon il faut le code à 6 chiffres envoyé par e-mail (10 minutes, 5 essais,
-  5 envois par heure).
-- La photo est réduite dans le navigateur (256 px, JPEG) et rangée en base.
-- En production, définir `RESEND_API_KEY` et `EMAIL_FROM` (domaine vérifié chez Resend) ; sinon la
-  récupération est indisponible. Un reçu part aussi à chaque paiement confirmé.
-- Après une mise à jour du schéma : `npm run db:migrate`.
+Garde-fous :
 
-## Plusieurs box
+- Dès qu'une box est réservée, le jour et les heures de livraison ne changent plus.
+- Le stock ne descend pas sous les box réservées, un créneau non plus.
+- Si les allergènes changent après une commande, celle-ci est signalée.
 
-Une commande compte de 1 à 5 box (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur. Le stock et les créneaux se comptent en box.
+## Allergies
+
+- Le client coche parmi cinq allergènes ou en écrit un autre. La commande est bloquée si la box en
+  contient ; en cas de doute, on bloque (« crevettes » face à « Crustacés »).
+- L'équipe coche les cinq courants et ajoute les autres, séparés par des virgules.
+- Option « Chercher les allergènes avec l'IA » : à l'enregistrement, ceux trouvés dans la description
+  et les ingrédients sont ajoutés. L'IA n'en retire jamais, et peut en oublier : **l'équipe vérifie**.
 
 ## IA (Groq)
 
-`LLM_PROVIDER=groq` et `GROQ_API_KEY` activent :
+- Un bouton « Générer » par indice. La proposition se relit avant d'enregistrer ; un indice qui reprend
+  un mot du nom du plat ou d'un ingrédient est écarté.
+- Un chat sur l'accueil pour les questions pratiques. Il ne reçoit que des informations publiques.
+  Limites : 20 questions par heure et par visiteur, 600 par jour au total.
 
-- dans « La semaine », un bouton « Générer » par indice, écrit à partir de la description et des ingrédients. La proposition se relit avant d'enregistrer ; un indice qui reprend un mot du nom du plat ou d'un ingrédient est écarté.
-- sur l'accueil, un chat pour les questions pratiques. Il ne reçoit que des informations publiques, jamais le plat, sa description ni ses ingrédients. Limites : 20 questions par heure et par visiteur, 600 par jour au total.
+Le plat, sa description, ses ingrédients et les questions des visiteurs partent chez Groq.
 
-Le plat, sa description, ses ingrédients et les questions des visiteurs sont envoyés à Groq : à mentionner dans les mentions légales.
+## Commandes et paiement
 
-## Espace équipe
+- Une réservation verrouille la semaine le temps de compter les box : pas de survente.
+- La place est gardée 10 minutes. Elle est libérée en cas de refus ou à l'expiration.
+- Seul `recordPaymentResult` confirme une commande. Un webhook reçu deux fois ne change rien.
+- Une seule commande en attente par numéro de contact, dix par adresse IP.
+- La clôture et la publication des indices sont calculées à chaque visite : pas de tâche planifiée.
 
-- `/equipe` : régler le jour de livraison, les heures et la fermeture des réservations (verrouillés dès qu'une box est réservée, sauf la fermeture) ; l'indice 3 va aux clients qui ont payé, 30 minutes avant leur créneau ; nommer et décrire le plat, lister ses ingrédients (visibles par l'équipe seulement), publier les indices et les allergènes, changer le prix, le stock (150 par défaut) et les places par
-  créneau (150 box par lundi, fixe),
-  voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
-  remboursements.
-- Le nom et la photo de la cheffe se changent dans la rubrique « La cheffe » (photo en base, réduite
-  dans le navigateur).
-- Accès : les e-mails de `ADMIN_EMAILS`, avec un code à usage unique ; session de 12 heures,
-  distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès aussitôt.
-- Un créneau ne peut pas descendre sous les box déjà prises, ni le total sous 150 places. Si les allergènes changent après une
-  commande, celle-ci est signalée.
+### FeexPay
 
-### Pas encore fait
+- `PAYMENT_PROVIDER=feexpay` avec les variables `FEEXPAY_*`. Réseaux : MTN, Moov, Celtiis.
+- Bac à sable : seuls les numéros de test passent (fin `00` accepté, `01` refusé, `05` accepté après
+  20 s). Le bac à sable et `PAYMENT_PROVIDER=simulation` sont refusés en production sur Vercel.
+- Le statut est toujours relu chez FeexPay : pendant que le client attend, et à la réception du
+  webhook `/api/feexpay/webhook` (à déclarer dans leur tableau de bord).
 
-- Le prestataire réel (FeexPay ou KkiaPay) et son webhook.
-- L'e-mail de reçu.
-- La suppression de compte par le client (à prévoir avec les mentions légales).
-- « Ma box » et l'espace équipe.
-- La purge des données personnelles et les mentions légales.
+## Comptes
 
-## Valeurs provisoires, à confirmer avec le client
+- Créé à la première commande, sans mot de passe.
+- Saisir l'e-mail d'un autre n'ouvre pas son compte : la session automatique ne vaut que pour un
+  e-mail nouveau. Sinon il faut le code à 6 chiffres envoyé par e-mail (10 minutes, 5 essais, 5 envois
+  par heure).
+- La photo est réduite dans le navigateur et rangée en base.
 
-Elles sont regroupées dans `src/config/box.ts`.
+## Technique
+
+- Next.js (App Router), React, TypeScript, Tailwind CSS, Postgres.
+- CSP stricte avec un nonce par requête (`src/proxy.ts`) et en-têtes de sécurité
+  (`next.config.ts`). Les pages sont donc rendues à chaque requête.
+- Les images utilisent `<img>` et non `next/image`, qui pose un attribut `style` refusé par la CSP.
+- Heures du Bénin (UTC+1), calculées côté serveur (`src/lib/schedule.ts`).
+
+## Design
+
+- Terracotta, brun et crème. Titres en Gasoek One, texte en Manrope, tutoiement.
+- La marmite et la box sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`, puis
+  conversion en WebP dans `public/3d/`. La vapeur vient de
+  `python3 scripts/steam.py public/3d/steam.webp`.
+- Photo du chef provisoire : [Timothy Barlin sur Unsplash](https://unsplash.com/photos/Iz22pp05S4w)
+  (licence Unsplash). La personne n'est pas le chef : la remplacer dans « Le chef » avant la mise en
+  ligne.
+- Les logos des opérateurs restent la propriété de leurs marques.
+
+## Avant la mise en ligne
+
+- Variables de production, `npm run db:migrate`, domaine vérifié chez Resend, boutique FeexPay et
+  webhook.
+- Mentions légales, conditions de vente (dont l'absence de remboursement) et confidentialité (FeexPay,
+  Resend, Groq).
+- Contacts de l'équipe : rien n'est encore affiché au client.
+- Suppression de compte et purge des données personnelles.
+- Mesures Lighthouse et test d'intrusion à réaliser et à consigner.
+
+## À confirmer avec le client
 
 | Sujet | Valeur actuelle |
 |---|---|
-| Lieu et fuseau | Cotonou, UTC+1 |
-| Prix | 5 000 XOF, livraison comprise |
-| Stock | 150 box par lundi |
-| Compte client | Commande sans compte |
-| Nom de la cheffe | Afi Adjovi (maquettes) |
+| Lieu | Cotonou |
+| Prix | 5 000 F CFA, livraison comprise |
+| Stock | 150 box |
+| Maximum par commande | 5 box |
+| Nom du chef | Koffi Adjovi (fictif) |
+| Coût de revient visé | Inconnu |
+| Contacts | À fournir |
