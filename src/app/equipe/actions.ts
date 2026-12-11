@@ -12,6 +12,7 @@ import { suggestClue } from "@/lib/clues";
 import { allergenLabel, cleanAllergens } from "@/lib/allergies";
 import { getDb } from "@/lib/db";
 import { detectAllergens } from "@/lib/detect-allergens";
+import { saveDishPhoto } from "@/lib/dishes";
 import { getLlm } from "@/lib/llm";
 import { getMailer } from "@/lib/mailer";
 import { createTeamSession, createWeek, isTeamEmail, moveOrder, updateWeek, validateDelivery } from "@/lib/team";
@@ -143,6 +144,17 @@ export async function generateClue(form: FormData): Promise<FormMessage> {
     others: [0, 1, 2].filter((i) => i !== rank).map((i) => text(`clue${i + 1}`).slice(0, 160)),
   });
   return clue ? { ok: true, text: clue } : { ok: false, text: "Pas de proposition, réessaie." };
+}
+
+export async function saveWeekPhoto(form: FormData): Promise<FormMessage> {
+  const db = await teamDb();
+  if (!db) return DENIED;
+  const file = form.get("photo");
+  if (!(file instanceof Blob)) return { ok: false, text: "Choisis d’abord une photo." };
+  const error = await saveDishPhoto(db, Number(form.get("weekId")), Buffer.from(await file.arrayBuffer()));
+  if (error) return { ok: false, text: error };
+  refresh();
+  return { ok: true, text: "Photo enregistrée." };
 }
 
 export async function saveChefProfile(form: FormData): Promise<FormMessage> {

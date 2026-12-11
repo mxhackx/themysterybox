@@ -41,8 +41,8 @@ Le détail est dans `.env.example`.
 
 ## Le parcours client
 
-- Accueil : le chef, l'indice 1, le compte à rebours, le prix, et les trois derniers plats servis (nom
-  et indice, une fois la livraison terminée).
+- Accueil : le chef, l'indice 1, le compte à rebours, le prix, et les plats déjà servis, un à la fois
+  (photo, nom et indice 1, une fois la livraison terminée).
 - Commande en deux étapes : allergies, nombre de box et horaire, puis informations et paiement.
 - 1 à 5 box par commande (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur.
 - Une box payée n'est pas remboursée ; c'est écrit avant le bouton de paiement.
@@ -58,7 +58,8 @@ distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès auss
 - **Commandes** : suivi en pipeline, « À préparer », « Prête », « En route », « Livrée ». Filtre par
   créneau. La livraison ne se valide qu'avec le code du client.
 - **La semaine** : jour de livraison, heures, fermeture des réservations, plat, description,
-  ingrédients, indices, allergènes, prix, stock et places par créneau. Une nouvelle semaine reprend le
+  ingrédients, indices, allergènes, prix, stock, places par créneau et photo du plat (réservée à
+  l'équipe jusqu'à la fin de la livraison). Une nouvelle semaine reprend le
   jour, les heures, la fermeture, le prix et le stock de la précédente.
 - **Paiements sans box** : argent arrivé après la libération de la place. Le client n'a pas de box :
   à lui rendre depuis FeexPay.

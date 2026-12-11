@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { chefPhotoUrl, defaultChef, getChef, getChefPhoto, MAX_CHEF_PHOTO_BYTES, saveChef } from "./chef";
+import { chefPhotoUrl, defaultChef, getChef, getChefPhoto, saveChef } from "./chef";
+import { MAX_PHOTO_BYTES } from "./photo";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -37,7 +38,7 @@ describe.skipIf(!url)("chef (Postgres)", () => {
   it("refuse un nom vide, un fichier qui n'est pas un JPEG ou trop lourd", async () => {
     expect(await saveChef(db, "  ", null)).toContain("nom");
     expect(await saveChef(db, "Awa", Buffer.from("<svg onload=alert(1)>"))).toContain("image");
-    expect(await saveChef(db, "Awa", Buffer.concat([jpeg, Buffer.alloc(MAX_CHEF_PHOTO_BYTES)]))).toContain("image");
+    expect(await saveChef(db, "Awa", Buffer.concat([jpeg, Buffer.alloc(MAX_PHOTO_BYTES)]))).toContain("image");
     expect(await getChef(db)).toEqual(defaultChef);
   });
 });

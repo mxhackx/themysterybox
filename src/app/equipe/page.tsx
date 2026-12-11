@@ -5,11 +5,13 @@ import { box } from "@/config/box";
 import { chefPhotoUrl, getChef } from "@/lib/chef";
 import { getDb } from "@/lib/db";
 import { getLlm } from "@/lib/llm";
+import { dishPhotoUrl } from "@/lib/dishes";
 import { formatDay, formatPrice } from "@/lib/format";
 import { getDashboard, listWeeks, nextTimetable } from "@/lib/team";
 import { currentTeamEmail } from "@/lib/team-session";
 import { confirmTeamCode, prepareWeek, sendTeamCode, teamLogout } from "./actions";
 import { ChefForm } from "./ChefForm";
+import { DishPhotoForm } from "./DishPhotoForm";
 import { OrderList } from "./OrderList";
 import { WeekForm } from "./WeekForm";
 
@@ -140,6 +142,13 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
         {data && view === "semaine" && (
           <section aria-label="La semaine" className={`${panel} max-w-2xl`}>
             <WeekForm canGenerate={getLlm() !== null} week={data.week} slots={data.slots} />
+            <div className="mt-6 border-t border-hairline pt-6">
+              <DishPhotoForm
+                key={data.week.id}
+                weekId={data.week.id}
+                photoUrl={data.week.photoVersion === null ? null : dishPhotoUrl(data.week.id, data.week.photoVersion)}
+              />
+            </div>
           </section>
         )}
 

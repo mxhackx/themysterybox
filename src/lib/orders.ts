@@ -39,25 +39,6 @@ export const publishedClue3 = (n: number) =>
 /** « 19h00 » → « 18h30 » : l'heure à laquelle l'indice 3 arrive pour ce créneau. */
 export const clue3Time = (slot: string) => hourLabel(toMinutes(slot.replace("h", ":"))! - CLUE3_MINUTES_BEFORE);
 
-export type PastDish = { day: string; dish: string; clue: string | null };
-
-/**
- * Les derniers plats servis. Un plat n'est dévoilé qu'une fois sa livraison terminée,
- * et seul son nom sort : ni description ni ingrédients.
- */
-export async function listPastDishes(db: Pool, now: Date): Promise<PastDish[]> {
-  const { rows } = await db.query(
-    `select w.date_livraison::text as day, w.plat_secret as dish, nullif(w.indice_1, '') as clue
-     from weeks w
-     where w.plat_secret not in ('À définir', 'Plat à définir')
-       and (w.date_livraison + interval '${box.delivery.slotMinutes} minutes'
-             + (select max(heure) from slots where week_id = w.id and ouvert)) at time zone 'Africa/Porto-Novo' <= $1
-     order by w.date_livraison desc limit 3`,
-    [now],
-  );
-  return rows;
-}
-
 /** Horaires à annoncer : ceux de la semaine ouverte, sinon de la dernière préparée. */
 export async function getTimetable(db: Pool, now: Date): Promise<Timetable | null> {
   const { rows } = await db.query(
