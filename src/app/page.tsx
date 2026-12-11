@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ChatBubble } from "@/components/ChatBubble";
+import { Footer } from "@/components/Footer";
 import { ProductData } from "@/components/ProductData";
 import { Countdown } from "@/components/Countdown";
 import { HeroSlider } from "@/components/HeroSlider";
@@ -339,6 +340,8 @@ export default async function Home() {
 
         <WeekPanel open={week?.clues ?? null} mine={mine} price={price} words={words} />
       </main>
+      {/* Marge basse sur mobile : la bulle du chat ne couvre pas les liens. */}
+      <Footer className="pt-10 pb-24 md:pb-6" />
       {getDb() && getLlm() && <ChatBubble />}
     </div>
   );

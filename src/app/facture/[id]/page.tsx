@@ -47,6 +47,7 @@ export default async function InvoicePage({ params }: PageProps<"/facture/[id]">
               <h2 className={label}>De</h2>
               <p className="mt-1 font-bold">{seller.name || box.name}</p>
               <p className="text-sm text-ash">{seller.address || box.city}</p>
+              <p className="text-sm text-ash">{box.contact}</p>
               {seller.taxId && <p className="text-sm text-ash">IFU : {seller.taxId}</p>}
               {seller.register && <p className="text-sm text-ash">RCCM : {seller.register}</p>}
             </section>

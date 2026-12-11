@@ -7,6 +7,8 @@ export const box = {
   weeklyStock: 150, // stock de la première semaine ; réglable ensuite dans /equipe
   maxStock: 1000,
   maxPerOrder: 5, // pour qu'une seule personne ne vide pas le stock
+  // Numéro affiché en bas des pages et donné par le chat.
+  contact: "+22959831293",
   // Mentions du vendeur sur la facture. Les champs vides n'apparaissent pas.
   seller: { name: "", address: "", taxId: "", register: "" },
   // Bénin : UTC+1 toute l’année, sans heure d’été.
