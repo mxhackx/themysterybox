@@ -281,7 +281,7 @@ export default async function Home() {
                     <h2 className={`${eyebrow} text-amber md:self-start`}>Le principe</h2>
                     <p className="text-[1.35rem] leading-snug font-extrabold text-balance md:text-[1.75rem] 2xl:text-4xl 2xl:leading-snug">
                       Chaque semaine, un chef de {box.city} prépare un seul plat,{" "}
-                      <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
+                      <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant{" "}
                       {words.closing}. Des indices te mettent sur la piste. Le {words.weekday}, entre {words.from} et {words.to}, elle arrive
                       chaude chez toi. <span className="text-flame">Tu ouvres, tu goûtes, tu devines.</span> Il y
                       en a {stock}, pas une de plus.
