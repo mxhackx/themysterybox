@@ -1,4 +1,4 @@
-// Chat de l'accueil. Le modèle ne reçoit que des informations publiques :
+// Chat de l'accueil. Il discute librement, mais le modèle ne reçoit que des informations publiques :
 // ni le nom du plat, ni sa description, ni l'indice réservé aux clients. Il ne peut pas les révéler.
 import type { Pool } from "pg";
 import { box } from "@/config/box";
@@ -9,16 +9,22 @@ import type { OpenWeek } from "./orders";
 import { describeTimetable, type Timetable } from "./schedule";
 
 export const MAX_QUESTION = 300;
-const MAX_ANSWER = 700;
-const HISTORY = 8;
-const PER_HOUR_PER_IP = 20;
+const MAX_ANSWER = 2000;
+const HISTORY = 12;
+const PER_HOUR_PER_IP = 40;
 const PER_DAY = 600; // plafond de dépense, tous visiteurs confondus
 
-export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): string {
+export function chatSystemPrompt(
+  week: OpenWeek | null,
+  timetable: Timetable,
+  about: { chef: { name: string; presentation: string }; pastDishes: string[] },
+): string {
   const t = describeTimetable(timetable);
   const allergens = week?.allergens.map(allergenLabel) ?? [];
   const price = formatPrice(week?.price ?? box.priceXof);
   const facts = [
+    `Le chef s'appelle ${about.chef.name}. ${about.chef.presentation}`.trim(),
+    about.pastDishes.length ? `Plats déjà servis les semaines passées : ${about.pastDishes.join(", ")}.` : "",
     `Un seul plat par semaine, secret jusqu'à l'ouverture de la box. Il est cuisiné le ${t.weekday} à ${box.city}.`,
     `Commande en ligne avant ${t.closing} (heure du Bénin). Livraison le ${t.weekday} entre ${t.from} et ${t.to}, par créneaux de 30 minutes.`,
     `Livraison à ${box.city} seulement. ${week?.stock ?? box.weeklyStock} box par livraison.`,
@@ -39,15 +45,15 @@ export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): s
       : "Les commandes ne sont pas ouvertes pour le moment.",
   ];
 
-  return `Tu réponds aux visiteurs du site « ${box.name} ».
-Ton : français, tutoiement, phrases courtes et simples. Trois phrases au plus. Pas d'emoji, pas de listes, pas de markdown, pas de formules commerciales.
-Tu ne connais pas le plat de la semaine. Tu ne le devines pas, tu ne confirmes ni n'infirmes aucune proposition.
-Réponds seulement avec les informations ci-dessous. Si la réponse n'y est pas (annulation, réclamation, ingrédients précis…), dis que tu ne sais pas. N'invente aucune adresse, aucun numéro, aucune promesse.
-Allergies : cite les allergènes indiqués, dis que le formulaire de commande bloque en cas de risque, et ne garantis jamais qu'un plat est sans danger.
-Si on te parle d'autre chose, dis que tu réponds seulement sur la box.
+  return `Tu discutes avec les visiteurs du site « ${box.name} ». Tu es chaleureux, curieux et utile, avec un peu d'humour.
+Ton : français (ou la langue du visiteur), tutoiement, phrases simples. La fenêtre de chat est petite : deux ou trois phrases en général, et jamais plus de 900 caractères, même pour une recette (va à l'essentiel et propose de détailler). Pas de markdown ni de formules commerciales.
+Tu peux parler de tout ce qui touche à la table : cuisine béninoise et d'ailleurs, recettes, ingrédients, accompagnements, boissons, conservation, idées de repas. Tu peux aussi bavarder et répondre brièvement aux questions courantes. Refuse seulement ce qui est dangereux, illégal, injurieux ou intime.
+Le plat de la semaine : tu ne le connais pas, dis-le franchement. Tu peux jouer aux devinettes avec le visiteur à partir de l'indice 1, mais tu ne confirmes ni n'infirmes jamais une proposition.
+Sur le service (prix, horaires, livraison, paiement, remboursement, contacts), tiens-toi aux informations ci-dessous. Si elles ne le disent pas, dis que tu ne sais pas. N'invente aucune adresse, aucun numéro, aucune promesse, rien sur le chef.
+Allergies : cite les allergènes indiqués, dis que le formulaire de commande bloque en cas de risque, ne garantis jamais qu'un plat est sans danger et ne donne pas d'avis médical.
 
 Informations :
-- ${facts.join("\n- ")}`;
+- ${facts.filter(Boolean).join("\n- ")}`;
 }
 
 /** Ce que le navigateur envoie n'est pas fiable : formes, rôles et tailles sont revus ici. */
@@ -64,7 +70,7 @@ export function cleanHistory(input: unknown): Message[] | null {
   return messages.at(-1)?.role === "user" ? messages : null;
 }
 
-export const cleanAnswer = (text: string) => text.replace(/\*\*|__|`/g, "").slice(0, MAX_ANSWER).trim();
+export const cleanAnswer = (text: string) => text.replace(/\*\*|__|`|^#+ */gm, "").slice(0, MAX_ANSWER).trim();
 
 async function count(db: Pool, key: string, windowStart: Date): Promise<number> {
   const { rows } = await db.query(

@@ -62,7 +62,7 @@ export function ChatBubble() {
             </button>
           </div>
           <div role="log" aria-live="polite" className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
-            <p className={`${bubble} self-start bg-hairline`}>Salut. Demande-moi ce que tu veux sur la box.</p>
+            <p className={`${bubble} self-start bg-hairline`}>Salut. La box, la cuisine, le chef : demande-moi.</p>
             {lines.map((line, i) => (
               <p key={i} className={`${bubble} ${line.role === "user" ? "self-end bg-flame text-night" : "self-start bg-hairline"}`}>
                 {line.content}
