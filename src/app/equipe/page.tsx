@@ -131,8 +131,8 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
               <Stat label="Box livrées" value={`${data.delivered} sur ${data.confirmed}`} />
               <Stat label="Paiements en cours" value={String(data.pending)} />
             </dl>
-            <section aria-label="Commandes par créneau" className={panel}>
-              <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id ?? data.slots[0]?.id} />
+            <section aria-label="Suivi des commandes" className="flex flex-col gap-4">
+              <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id} />
             </section>
           </>
         )}

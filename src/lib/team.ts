@@ -46,6 +46,10 @@ export async function endTeamSession(db: Pool, token: string): Promise<void> {
   await db.query("delete from team_sessions where jeton_hash = $1", [sha256(token)]);
 }
 
+/** Étapes d'une commande payée. La dernière ne s'atteint qu'avec le code du client. */
+export const STAGES = ["À préparer", "Prête", "En route", "Livrée"] as const;
+export const DELIVERED = STAGES.length - 1;
+
 export type TeamOrder = {
   id: string;
   slotId: number;
@@ -57,6 +61,7 @@ export type TeamOrder = {
   /** Vrai si les allergènes de la box ont changé après la commande. */
   danger: boolean;
   quantity: number;
+  stage: number;
   delivered: boolean;
 };
 
@@ -121,7 +126,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       [week.id, now],
     ),
     db.query(
-      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre, o.quantite,
+      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre, o.quantite, o.etape,
          c.prenom, c.nom, c.telephone
        from orders o join customers c on c.id = o.customer_id
        where o.week_id = $1 and o.statut in ('paye', 'livre')
@@ -152,6 +157,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       .map((a) => (a === "autre" ? o.allergie_autre : allergenLabel(a))),
     danger: conflicts(o.allergies, o.allergie_autre, week.allergenes).length > 0,
     quantity: o.quantite,
+    stage: o.statut === "livre" ? DELIVERED : o.etape,
     delivered: o.statut === "livre",
   }));
   const boxes = (orders: TeamOrder[]) => orders.reduce((sum, o) => sum + o.quantity, 0);
@@ -368,6 +374,16 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
   } finally {
     client.release();
   }
+}
+
+/** Avance ou recule une commande payée dans la préparation. */
+export async function moveOrder(db: Pool, orderId: string, stage: number): Promise<boolean> {
+  if (!Number.isInteger(stage) || stage < 0 || stage >= DELIVERED) return false;
+  const { rowCount } = await db.query("update orders set etape = $2 where id::text = $1 and statut = 'paye'", [
+    orderId,
+    stage,
+  ]);
+  return rowCount === 1;
 }
 
 /** La livraison n'est validée qu'avec le code du client. */

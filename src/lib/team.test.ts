@@ -10,6 +10,7 @@ import {
   getTeamEmail,
   isTeamEmail,
   updateWeek,
+  moveOrder,
   validateDelivery,
   type WeekInput,
 } from "./team";
@@ -147,6 +148,18 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     await paidOrder();
     await db.query("update orders set quantite = 3");
     expect(await updateWeek(db, 1, week({ stock: 2 }), now)).toContain("3 box");
+  });
+
+  it("fait avancer et reculer une commande payée, sans la livrer sans code", async () => {
+    await createWeek(db, now);
+    const id = await paidOrder();
+    const stage = async () => (await getDashboard(db, 1, now))!.orders[0].stage;
+    expect(await stage()).toBe(0);
+    expect(await moveOrder(db, id, 2)).toBe(true);
+    expect(await moveOrder(db, id, 1)).toBe(true);
+    expect(await stage()).toBe(1);
+    expect(await moveOrder(db, id, 3)).toBe(false);
+    expect(await moveOrder(db, "autre", 1)).toBe(false);
   });
 
   it("signale une commande devenue dangereuse", async () => {

@@ -14,7 +14,7 @@ import { getDb } from "@/lib/db";
 import { detectAllergens } from "@/lib/detect-allergens";
 import { getLlm } from "@/lib/llm";
 import { getMailer } from "@/lib/mailer";
-import { createTeamSession, createWeek, isTeamEmail, updateWeek, validateDelivery } from "@/lib/team";
+import { createTeamSession, createWeek, isTeamEmail, moveOrder, updateWeek, validateDelivery } from "@/lib/team";
 import { closeTeamSession, currentTeamEmail, openTeamSession } from "@/lib/team-session";
 
 // Chaque fonction exportée ici est un point d'entrée public : toutes vérifient l'accès.
@@ -154,6 +154,15 @@ export async function saveChefProfile(form: FormData): Promise<FormMessage> {
   if (error) return { ok: false, text: error };
   refresh();
   return { ok: true, text: "Enregistré." };
+}
+
+export async function moveStage(form: FormData): Promise<FormMessage> {
+  const db = await teamDb();
+  if (!db) return DENIED;
+  const moved = await moveOrder(db, String(form.get("orderId")), Number(form.get("stage")));
+  if (!moved) return { ok: false, text: "Déplacement impossible, recharge la page." };
+  refresh();
+  return { ok: true, text: "Déplacée." };
 }
 
 export async function deliver(form: FormData): Promise<FormMessage> {
