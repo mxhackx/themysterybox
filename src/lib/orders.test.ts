@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OrderInput } from "./order-input";
-import { createReservation, getOpenWeek, getOrderStatus, recordPaymentResult } from "./orders";
+import { createReservation, getOpenWeek, getOrderStatus, listPastDishes, recordPaymentResult } from "./orders";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -85,6 +85,14 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     expect(await reserve(2, { quantity: 3 })).toEqual({ ok: false, error: "sold_out" });
     expect(await reserve(3, { slotId: 1, quantity: 2 })).toMatchObject({ ok: true });
     expect(await reserve(4, { slotId: 1 })).toEqual({ ok: false, error: "sold_out" });
+  });
+
+  it("ne dévoile un plat qu'une fois la livraison terminée", async () => {
+    // Dernier créneau 18h30 : fin à 19h au Bénin, soit 18h UTC.
+    expect(await listPastDishes(db, new Date("2026-12-14T17:59:00Z"))).toEqual([]);
+    expect(await listPastDishes(db, new Date("2026-12-14T18:00:00Z"))).toEqual([{ day: "2026-12-14", dish: "secret", clue: "un" }]);
+    await db.query("update weeks set plat_secret = 'À définir'");
+    expect(await listPastDishes(db, new Date("2026-12-15T09:00:00Z"))).toEqual([]);
   });
 
   it("ferme à 12h30 pile", async () => {

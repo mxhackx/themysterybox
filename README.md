@@ -41,7 +41,8 @@ Le détail est dans `.env.example`.
 
 ## Le parcours client
 
-- Accueil : le chef, l'indice 1, le compte à rebours, le prix.
+- Accueil : le chef, l'indice 1, le compte à rebours, le prix, et les trois derniers plats servis (nom
+  et indice, une fois la livraison terminée).
 - Commande en deux étapes : allergies, nombre de box et horaire, puis informations et paiement.
 - 1 à 5 box par commande (`box.maxPerOrder`) : même créneau, même adresse, un seul code livreur.
 - Une box payée n'est pas remboursée ; c'est écrit avant le bouton de paiement.

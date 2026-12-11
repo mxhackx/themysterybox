@@ -37,6 +37,26 @@ if (command === "migrate") {
          (values ('18:00', 38), ('18:30', 38), ('19:00', 37), ('19:30', 37)) as c (heure, capacite)
     returning id`);
   console.log(rows.length ? "Semaine de démonstration créée." : "La semaine existe déjà.");
+
+  // Trois lundis passés, pour la section « Déjà servis » de l'accueil.
+  const past = await client.query(`
+    with passe as (
+      select date_trunc('week', now() at time zone 'Africa/Porto-Novo')::date - 7 * d.n as jour, d.plat, d.indice
+      from (values (1, 'Amiwo au poulet', 'Sa couleur ne vient pas du hasard.'),
+                   (2, 'Poisson braisé et attiéké', 'Le charbon a fait le plus gros du travail.'),
+                   (3, 'Riz au gras et mouton', 'Il a mijoté sans se presser.')) as d (n, plat, indice)
+    ), semaine as (
+      insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix, indice_1)
+      select jour, plat, (jour + time '12:30') at time zone 'Africa/Porto-Novo', 150, 5000, indice from passe
+      on conflict (date_livraison) do nothing
+      returning id
+    )
+    insert into slots (week_id, heure, capacite)
+    select semaine.id, c.heure::time, c.capacite
+    from semaine,
+         (values ('18:00', 38), ('18:30', 38), ('19:00', 37), ('19:30', 37)) as c (heure, capacite)
+    returning week_id`);
+  if (past.rowCount) console.log(`Plats passés de démonstration : ${past.rowCount / 4}.`);
 }
 
 await client.end();
