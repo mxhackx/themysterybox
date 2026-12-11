@@ -162,7 +162,7 @@ export async function saveChefProfile(form: FormData): Promise<FormMessage> {
   if (!db) return DENIED;
   const file = form.get("photo");
   const photo = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : null;
-  const error = await saveChef(db, String(form.get("name") ?? ""), photo);
+  const error = await saveChef(db, { name: String(form.get("name") ?? ""), presentation: String(form.get("presentation") ?? "") }, photo);
   if (error) return { ok: false, text: error };
   refresh();
   return { ok: true, text: "Enregistré." };

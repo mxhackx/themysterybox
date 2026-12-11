@@ -22,23 +22,29 @@ describe.skipIf(!url)("chef (Postgres)", () => {
   });
 
   it("garde la photo quand seul le nom change, et change d'adresse quand elle change", async () => {
-    expect(await saveChef(db, "Awa", null)).toBe("");
-    expect(await getChef(db)).toEqual({ name: "Awa", photoVersion: null });
+    expect(await saveChef(db, { name: "Awa", presentation: "" }, null)).toBe("");
+    expect(await getChef(db)).toEqual({ name: "Awa", presentation: "", photoVersion: null });
 
-    await saveChef(db, "Awa", jpeg);
+    await saveChef(db, { name: "Awa", presentation: "" }, jpeg);
     const first = chefPhotoUrl(await getChef(db));
-    await saveChef(db, " Awa K. ", null);
+    await saveChef(db, { name: " Awa K. ", presentation: "" }, null);
     expect(chefPhotoUrl(await getChef(db))).toBe(first);
     expect(await getChefPhoto(db)).toEqual(jpeg);
 
-    await saveChef(db, "Awa K.", jpeg);
+    await saveChef(db, { name: "Awa K.", presentation: "" }, jpeg);
     expect(chefPhotoUrl(await getChef(db))).not.toBe(first);
   });
 
+  it("garde la présentation et refuse un texte trop long", async () => {
+    expect(await saveChef(db, { name: "Koffi", presentation: " Né à Ouidah. " }, null)).toBe("");
+    expect((await getChef(db)).presentation).toBe("Né à Ouidah.");
+    expect(await saveChef(db, { name: "Koffi", presentation: "x".repeat(501) }, null)).toContain("présentation");
+  });
+
   it("refuse un nom vide, un fichier qui n'est pas un JPEG ou trop lourd", async () => {
-    expect(await saveChef(db, "  ", null)).toContain("nom");
-    expect(await saveChef(db, "Awa", Buffer.from("<svg onload=alert(1)>"))).toContain("image");
-    expect(await saveChef(db, "Awa", Buffer.concat([jpeg, Buffer.alloc(MAX_PHOTO_BYTES)]))).toContain("image");
+    expect(await saveChef(db, { name: "  ", presentation: "" }, null)).toContain("nom");
+    expect(await saveChef(db, { name: "Awa", presentation: "" }, Buffer.from("<svg onload=alert(1)>"))).toContain("image");
+    expect(await saveChef(db, { name: "Awa", presentation: "" }, Buffer.concat([jpeg, Buffer.alloc(MAX_PHOTO_BYTES)]))).toContain("image");
     expect(await getChef(db)).toEqual(defaultChef);
   });
 });
