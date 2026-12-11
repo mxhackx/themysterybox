@@ -330,7 +330,8 @@ body {
 }
 
 /* Espace équipe : fond blanc. Mêmes classes que le site, seules les couleurs changent. */
-:root:has(.admin) {
+:root:has(.admin),
+:root:has(.paper) {
   color-scheme: light;
   --color-night: #ffffff;
   --color-panel: #ffffff;

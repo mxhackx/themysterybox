@@ -48,6 +48,9 @@ Le détail est dans `.env.example`.
 - Une box payée n'est pas remboursée ; c'est écrit avant le bouton de paiement.
 - Indice 2 : dès le paiement. Indice 3 : 30 minutes avant le créneau du client. Le client connecté les voit
   sur l'accueil et dans « Mon compte ».
+- Après paiement : un reçu (`/recu/…`) et une facture imprimable (`/facture/…`), liés depuis le ticket,
+  « Mon compte », l'e-mail et l'espace équipe. Qui a le lien a le document. La facture n'est **pas** une
+  facture normalisée (MECeF) ; les mentions du vendeur sont dans `box.seller`.
 - Dans « Mon compte », chaque box montre la photo et le nom du plat après la livraison ; avant, un « ? ».
 - Le client ne voit jamais le plat, sa description ni ses ingrédients, seulement les indices et les
   allergènes.

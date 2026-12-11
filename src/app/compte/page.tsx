@@ -8,6 +8,7 @@ import { listOrders, type Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
 import { dishPhotoUrl } from "@/lib/dishes";
 import { formatDay } from "@/lib/format";
+import { invoicePath, receiptPath } from "@/lib/receipt";
 import { currentAccount } from "@/lib/session";
 import { confirmCode, logout, sendCode } from "./actions";
 import { PhotoPicker } from "./PhotoPicker";
@@ -60,6 +61,16 @@ async function Profile({ account }: { account: Account }) {
                 {order.status === "paid" && order.code && (
                   <p className="mt-2 text-sm">
                     Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
+                  </p>
+                )}
+                {order.status !== "pending" && (
+                  <p className="mt-1 flex gap-5 text-sm font-extrabold">
+                    <Link href={receiptPath(order.id)} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                      Reçu
+                    </Link>
+                    <Link href={invoicePath(order.id)} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                      Facture
+                    </Link>
                   </p>
                 )}
                 {order.clues && (

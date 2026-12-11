@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OrderInput } from "./order-input";
+import { getReceipt } from "./receipt";
 import { createReservation, getOpenWeek, getOrderStatus, recordPaymentResult } from "./orders";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -85,6 +86,19 @@ describe.skipIf(!url)("commandes (Postgres)", () => {
     expect(await reserve(2, { quantity: 3 })).toEqual({ ok: false, error: "sold_out" });
     expect(await reserve(3, { slotId: 1, quantity: 2 })).toMatchObject({ ok: true });
     expect(await reserve(4, { slotId: 1 })).toEqual({ ok: false, error: "sold_out" });
+  });
+
+  it("ne délivre reçu et facture qu'une fois la commande payée, numérotés dans l'ordre", async () => {
+    const first = await reserved(1, { quantity: 2 });
+    expect(await getReceipt(db, first)).toBeNull();
+    expect(await getReceipt(db, "pas-un-identifiant")).toBeNull();
+    await pay(first, true, now, 10000);
+    const second = await reserved(2);
+    await pay(second);
+    const [a, b] = [await getReceipt(db, first), await getReceipt(db, second)];
+    expect(a).toMatchObject({ quantity: 2, amount: 10000, paidOn: "2026-12-10", name: "Ama Dossou", delivered: false });
+    expect(a!.invoice).toMatch(/^F-2026-\d{5}$/);
+    expect(Number(b!.invoice.slice(-5))).toBe(Number(a!.invoice.slice(-5)) + 1);
   });
 
   it("ferme à 12h30 pile", async () => {
