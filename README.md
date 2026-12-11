@@ -88,8 +88,8 @@ Garde-fous :
 
 - Un bouton « Générer » par indice. La proposition se relit avant d'enregistrer ; un indice qui reprend
   un mot du nom du plat ou d'un ingrédient est écarté.
-- Un chat sur l'accueil pour les questions pratiques. Il ne reçoit que des informations publiques.
-  Limites : 20 questions par heure et par visiteur, 600 par jour au total.
+- Un chat sur l'accueil : la box, la cuisine, le chef, et un peu de conversation. Il ne reçoit que des informations publiques.
+  Limites : 40 questions par heure et par visiteur, 600 par jour au total.
 
 Le plat, sa description, ses ingrédients et les questions des visiteurs partent chez Groq.
 
