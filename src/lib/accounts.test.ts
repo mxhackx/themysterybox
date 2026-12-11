@@ -88,6 +88,17 @@ describe.skipIf(!url)("comptes (Postgres)", () => {
     expect(await getMyClues(db, id, now)).toBeNull();
   });
 
+  it("ne montre le plat et sa photo qu'après la livraison", async () => {
+    const token = await attachOrder(db, await order(1), buyer, null, now);
+    const { id } = (await getSessionAccount(db, token!, now))!;
+    await db.query("update weeks set photo = '\\xffd8ff'::bytea, photo_version = 1");
+    expect(await listOrders(db, id, now)).toMatchObject([{ dish: null, photo: null }]);
+    // Dernier créneau 18h : fin à 18h30 au Bénin, soit 17h30 UTC.
+    expect(await listOrders(db, id, new Date("2026-12-14T17:30:00Z"))).toMatchObject([
+      { dish: "secret", photo: { weekId: 1, version: 1 } },
+    ]);
+  });
+
   it("n'ouvre rien à qui saisit l'e-mail d'un autre", async () => {
     const first = await attachOrder(db, await order(1), buyer, null, now);
     expect(await attachOrder(db, await order(2), buyer, null, now)).toBeNull();

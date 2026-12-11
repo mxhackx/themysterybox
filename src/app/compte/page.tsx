@@ -1,9 +1,12 @@
+/* eslint-disable @next/next/no-img-element -- voir Marmite */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeLogin } from "@/components/CodeLogin";
+import { MysteryImage } from "@/components/MysteryImage";
 import { OrderLink } from "@/components/OrderLink";
 import { listOrders, type Account } from "@/lib/accounts";
 import { getDb } from "@/lib/db";
+import { dishPhotoUrl } from "@/lib/dishes";
 import { formatDay } from "@/lib/format";
 import { currentAccount } from "@/lib/session";
 import { confirmCode, logout, sendCode } from "./actions";
@@ -37,30 +40,44 @@ async function Profile({ account }: { account: Account }) {
         {orders.length === 0 && <p className="text-ash">Aucune box pour le moment.</p>}
         <ul className="flex flex-col gap-3">
           {orders.map((order) => (
-            <li key={order.id} className="rounded-3xl bg-panel p-5">
-              <p className="font-extrabold first-letter:uppercase">
-                {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
+            <li key={order.id} className="overflow-hidden rounded-3xl bg-panel">
+              {order.photo ? (
+                <img src={dishPhotoUrl(order.photo.weekId, order.photo.version)} alt="" width={800} height={450} loading="lazy" className="aspect-video w-full object-cover" />
+              ) : (
+                <MysteryImage />
+              )}
+              <p className="px-5 pt-4 font-display text-2xl leading-tight break-words">
+                <span className="sr-only">Plat : </span>
+                {order.dish ?? "(Inconnue)"}
               </p>
-              <p className="text-sm text-ash">
-                {order.quantity} box · {STATUS[order.status]}
-              </p>
-              {order.status === "paid" && order.code && (
-                <p className="mt-2 text-sm">
-                  Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
+              <div className="p-5 pt-2">
+                <p className="font-extrabold first-letter:uppercase">
+                  {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
                 </p>
-              )}
-              {order.clues && (
-                <dl className="mt-4 flex flex-col gap-3 border-t border-hairline pt-4">
-                  {order.clues.map((clue, i) => (
-                    <div key={i}>
-                      <dt className="text-[13px] font-extrabold text-amber">Indice {i + 1}</dt>
-                      <dd className={`leading-relaxed ${clue ? "font-bold" : "text-sm text-muted"}`}>
-                        {clue ? `« ${clue} »` : i === 2 ? `Rendez-vous ${order.clue3At}.` : "Pas encore publié."}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+                <p className="text-sm text-ash">
+                  {order.quantity} box · {STATUS[order.status]}
+                </p>
+                {order.status === "paid" && order.code && (
+                  <p className="mt-2 text-sm">
+                    Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
+                  </p>
+                )}
+                {order.clues && (
+                  <dl className="mt-4 flex flex-col gap-3 border-t border-hairline pt-4">
+                    {order.clues.map((clue, i) =>
+                      // Plat dévoilé : un indice jamais écrit n'est plus à attendre.
+                      !clue && order.dish ? null : (
+                      <div key={i}>
+                        <dt className="text-[13px] font-extrabold text-amber">Indice {i + 1}</dt>
+                        <dd className={`leading-relaxed ${clue ? "font-bold" : "text-sm text-muted"}`}>
+                          {clue ? `« ${clue} »` : i === 2 ? `Rendez-vous ${order.clue3At}.` : "Pas encore publié."}
+                        </dd>
+                      </div>
+                      ),
+                    )}
+                  </dl>
+                )}
+              </div>
             </li>
           ))}
         </ul>
