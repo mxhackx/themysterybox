@@ -73,6 +73,7 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
     Number(form.get("weekId")),
     {
       dish: text("dish"),
+      description: text("description"),
       clues: [text("clue1"), text("clue2"), text("clue3")],
       allergens: form.getAll("allergens").map(String),
       price: Number(form.get("price")),

@@ -58,6 +58,7 @@ export type Dashboard = {
     id: number;
     deliveryDate: string;
     dish: string;
+    description: string;
     price: number;
     capacity: number;
     allergens: string[];
@@ -81,7 +82,7 @@ export async function listWeeks(db: Pool): Promise<{ id: number; deliveryDate: s
 /** Sans `weekId` : le prochain lundi à servir (celui du jour reste affiché le soir de la livraison). */
 export async function getDashboard(db: Pool, weekId: number | null, now: Date): Promise<Dashboard | null> {
   const found = await db.query(
-    `select id, date_livraison::text as day, plat_secret, prix, capacite_totale, allergenes,
+    `select id, date_livraison::text as day, plat_secret, description, prix, capacite_totale, allergenes,
        indice_1, indice_2, indice_3
      from weeks
      where ($1::int is null or id = $1)
@@ -142,6 +143,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       id: week.id,
       deliveryDate: week.day,
       dish: week.plat_secret,
+      description: week.description,
       price: week.prix,
       capacity: week.capacite_totale,
       allergens: week.allergenes,
@@ -190,6 +192,7 @@ export async function createWeek(db: Pool, now: Date): Promise<number> {
 
 export type WeekInput = {
   dish: string;
+  description: string;
   clues: [string, string, string];
   allergens: string[];
   /** Les commandes déjà passées gardent leur montant. */
@@ -202,6 +205,7 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
   const known = ALLERGIES.map((a) => a.id).filter((id) => id !== "aucune" && id !== "autre") as string[];
   const count = (n: number) => Number.isInteger(n) && n >= 0 && n <= box.weeklyStock;
   if (!input.dish.trim() || input.dish.length > 120) return "Nomme le plat (120 caractères au plus).";
+  if (input.description.length > 600) return "La description dépasse 600 caractères.";
   if (input.clues.some((c) => c.length > 160)) return "Un indice dépasse 160 caractères.";
   if (!input.allergens.every((a) => known.includes(a))) return "Allergène inconnu.";
   if (!Number.isInteger(input.price) || input.price < MIN_PRICE || input.price > MAX_PRICE) {
@@ -233,9 +237,9 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
 
     await client.query(
       `update weeks set plat_secret = $2, indice_1 = $3, indice_2 = $4, indice_3 = $5,
-         allergenes = $6, prix = $7, capacite_totale = $8 where id = $1`,
+         allergenes = $6, prix = $7, capacite_totale = $8, description = $9 where id = $1`,
       [weekId, input.dish.trim(), ...input.clues.map((c) => c.trim()), input.allergens, input.price,
-        box.weeklyStock],
+        box.weeklyStock, input.description.trim()],
     );
     for (const slot of input.slots) {
       await client.query("update slots set capacite = $3 where id = $1 and week_id = $2", [slot.id, weekId, slot.capacity]);
