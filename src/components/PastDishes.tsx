@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type PastDishCard = { id: number; day: string; dish: string; clue: string | null; photo: string | null };
 
-const PAUSE_MS = 200; // arrêt sur chaque plat
-const SLIDE_MS = 100; // durée du glissement
+const PAUSE_MS = 300; // arrêt sur chaque plat
+const SLIDE_MS = 200; // durée du glissement
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const arrow = "pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full bg-night/80 pb-1 text-3xl leading-none hover:bg-night";
 
