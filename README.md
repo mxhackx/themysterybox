@@ -138,6 +138,8 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs partent
 
 ## Avant la mise en ligne
 
+Scores Lighthouse, contrôles de sécurité, SEO et risques connus : [docs/qualite.md](docs/qualite.md).
+
 - Variables de production, `npm run db:migrate`, domaine vérifié chez Resend, boutique FeexPay et
   webhook.
 - Mentions légales, conditions de vente (dont l'absence de remboursement) et confidentialité (FeexPay,
