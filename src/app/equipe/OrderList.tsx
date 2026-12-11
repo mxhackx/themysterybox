@@ -10,7 +10,9 @@ function Order({ order }: { order: TeamOrder }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 border-t border-hairline pt-4">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="font-extrabold">{order.name}</p>
+        <p className="font-extrabold">
+          {order.name} <span className="text-amber">· {order.quantity} box</span>
+        </p>
         <p className="text-sm break-words text-ash">{order.address}</p>
         <p className="flex flex-wrap gap-x-4 text-sm font-bold">
           <a href={`tel:+229${order.phone}`} className="inline-flex min-h-11 items-center underline">
@@ -59,7 +61,7 @@ export function OrderList({ data, slotId }: { data: Dashboard; slotId: number })
               aria-current={on ? "true" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-extrabold ${on ? "border-flame bg-flame text-night" : "border-hairline"}`}
             >
-              {slot.time} · {data.orders.filter((o) => o.slotId === slot.id).length}
+              {slot.time} · {data.orders.filter((o) => o.slotId === slot.id).reduce((sum, o) => sum + o.quantity, 0)}
             </Link>
           );
         })}

@@ -22,7 +22,7 @@ export default function OpengraphImage() {
       >
         <div style={{ fontSize: 80 }}>{box.name}</div>
         <div style={{ fontSize: 36, marginTop: 24, color: "#ffd199" }}>
-          {`Chaque lundi soir à ${box.city}`}
+          {`Chaque semaine à ${box.city}`}
         </div>
       </div>
     ),

@@ -4,7 +4,15 @@ import type { Pool } from "pg";
 import { box } from "@/config/box";
 import { normalizeEmail } from "./accounts";
 import { ALLERGIES, conflicts, type AllergyId } from "./allergies";
-import { nextCutoff } from "./schedule";
+import {
+  defaultTimetable,
+  fromLocalInput,
+  MAX_SLOTS,
+  slotStarts,
+  toLocalInput,
+  toMinutes,
+  toTime,
+} from "./schedule";
 
 export const TEAM_SESSION_HOURS = 12;
 
@@ -48,6 +56,7 @@ export type TeamOrder = {
   allergies: string[];
   /** Vrai si les allergènes de la box ont changé après la commande. */
   danger: boolean;
+  quantity: number;
   delivered: boolean;
 };
 
@@ -57,8 +66,15 @@ export type Dashboard = {
   week: {
     id: number;
     deliveryDate: string;
+    /** Heure du lieu, au format des champs date et heure. */
+    closesAt: string;
+    start: string;
+    end: string;
+    /** Des box sont réservées : jour et heures de livraison ne changent plus. */
+    locked: boolean;
     dish: string;
     description: string;
+    ingredients: string;
     price: number;
     capacity: number;
     allergens: string[];
@@ -79,10 +95,10 @@ export async function listWeeks(db: Pool): Promise<{ id: number; deliveryDate: s
   return rows;
 }
 
-/** Sans `weekId` : le prochain lundi à servir (celui du jour reste affiché le soir de la livraison). */
+/** Sans `weekId` : la prochaine livraison à servir (celui du jour reste affiché le soir de la livraison). */
 export async function getDashboard(db: Pool, weekId: number | null, now: Date): Promise<Dashboard | null> {
   const found = await db.query(
-    `select id, date_livraison::text as day, plat_secret, description, prix, capacite_totale, allergenes,
+    `select id, date_livraison::text as day, cloture_a, plat_secret, description, ingredients, prix, capacite_totale, allergenes,
        indice_1, indice_2, indice_3
      from weeks
      where ($1::int is null or id = $1)
@@ -98,13 +114,13 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
   const holds = "(o.statut in ('paye', 'livre') or (o.statut = 'en_attente' and o.expire_a > $2))";
   const [slots, orders, pending, refunds] = await Promise.all([
     db.query(
-      `select s.id, to_char(s.heure, 'HH24"h"MI') as time, s.capacite as capacity, count(o.id)::int as held
+      `select s.id, to_char(s.heure, 'HH24"h"MI') as time, s.capacite as capacity, coalesce(sum(o.quantite), 0)::int as held
        from slots s left join orders o on o.slot_id = s.id and ${holds}
-       where s.week_id = $1 group by s.id order by s.heure`,
+       where s.week_id = $1 and s.ouvert group by s.id order by s.heure`,
       [week.id, now],
     ),
     db.query(
-      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre,
+      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre, o.quantite,
          c.prenom, c.nom, c.telephone
        from orders o join customers c on c.id = o.customer_id
        where o.week_id = $1 and o.statut in ('paye', 'livre')
@@ -135,22 +151,29 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       .filter((a) => a !== "aucune")
       .map((a) => (a === "autre" ? o.allergie_autre : label(a))),
     danger: conflicts(o.allergies, o.allergie_autre, week.allergenes).length > 0,
+    quantity: o.quantite,
     delivered: o.statut === "livre",
   }));
+  const boxes = (orders: TeamOrder[]) => orders.reduce((sum, o) => sum + o.quantity, 0);
 
   return {
     week: {
       id: week.id,
       deliveryDate: week.day,
+      closesAt: toLocalInput(week.cloture_a),
+      start: slots.rows[0]?.time.replace("h", ":") ?? "",
+      end: slots.rows[0] ? toTime(toMinutes(slots.rows.at(-1).time.replace("h", ":"))! + box.delivery.slotMinutes) : "",
+      locked: slots.rows.some((s) => s.held > 0),
       dish: week.plat_secret,
       description: week.description,
+      ingredients: week.ingredients,
       price: week.prix,
       capacity: week.capacite_totale,
       allergens: week.allergenes,
       clues: [week.indice_1, week.indice_2, week.indice_3],
     },
-    confirmed: list.length,
-    delivered: list.filter((o) => o.delivered).length,
+    confirmed: boxes(list),
+    delivered: boxes(list.filter((o) => o.delivered)),
     pending: pending.rows[0].total,
     slots: slots.rows,
     orders: list,
@@ -158,14 +181,31 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
   };
 }
 
-/** Premier lundi encore ouvert à la commande et pas encore préparé. */
-export async function nextMondayToPrepare(db: Pool, now: Date): Promise<string> {
-  const { rows } = await db.query("select date_livraison::text as day from weeks");
-  const taken = new Set(rows.map((r) => r.day));
-  let cutoff = nextCutoff(now);
-  while (taken.has(localDay(cutoff))) cutoff = new Date(cutoff.getTime() + 7 * 86_400_000);
-  return localDay(cutoff);
+/** La semaine suivante reprend le jour, les heures et la fermeture de la dernière, sept jours plus tard. */
+export async function nextTimetable(db: Pool, now: Date): Promise<{ day: string; closesAt: Date; times: string[] }> {
+  const { rows } = await db.query(
+    `select w.date_livraison::text as day, w.cloture_a,
+       array(select to_char(heure, 'HH24:MI') from slots where week_id = w.id and ouvert order by heure) as times
+     from weeks w order by w.date_livraison desc limit 1`,
+  );
+  const last = rows[0];
+  if (!last) {
+    const { day, closesAt, start, end } = defaultTimetable(now);
+    return { day, closesAt, times: slotStarts(start, end) };
+  }
+  const WEEK = 7 * 86_400_000;
+  let weeks = 1;
+  while (last.cloture_a.getTime() + weeks * WEEK <= now.getTime()) weeks++;
+  return {
+    day: new Date(Date.parse(`${last.day}T12:00:00Z`) + weeks * WEEK).toISOString().slice(0, 10),
+    closesAt: new Date(last.cloture_a.getTime() + weeks * WEEK),
+    times: last.times,
+  };
 }
+
+/** Le stock de la semaine, réparti à parts égales entre les créneaux. */
+const shareStock = (count: number) =>
+  Array.from({ length: count }, (_, i) => Math.floor(box.weeklyStock / count) + (i < box.weeklyStock % count ? 1 : 0));
 
 /** Bornes acceptées par FeexPay. */
 export const MIN_PRICE = 100;
@@ -173,26 +213,31 @@ export const MAX_PRICE = 1_000_000;
 
 /** Crée la semaine avec les valeurs de départ ; le plat et les indices se remplissent ensuite. */
 export async function createWeek(db: Pool, now: Date): Promise<number> {
-  const day = await nextMondayToPrepare(db, now);
+  const { day, closesAt, times } = await nextTimetable(db, now);
   const { rows } = await db.query(
     `with semaine as (
        insert into weeks (date_livraison, plat_secret, cloture_a, capacite_totale, prix)
-       values ($1::date, 'À définir', ($1::date + time '12:30') at time zone 'Africa/Porto-Novo', $2, $3)
+       values ($1::date, 'À définir', $2, $3, $4)
        returning id
      ), creneaux as (
        insert into slots (week_id, heure, capacite)
-       select semaine.id, c.heure::time, c.capacite from semaine,
-         (values ('18:00', 38), ('18:30', 38), ('19:00', 37), ('19:30', 37)) as c (heure, capacite)
+       select semaine.id, c.heure, c.capacite from semaine, unnest($5::time[], $6::int[]) as c (heure, capacite)
      )
      select id from semaine`,
-    [day, box.weeklyStock, box.priceXof],
+    [day, closesAt, box.weeklyStock, box.priceXof, times, shareStock(times.length)],
   );
   return rows[0].id;
 }
 
 export type WeekInput = {
+  /** Jour de livraison « 2026-12-14 », fermeture « 2026-12-14T12:30 », heures « 18:00 ». */
+  day: string;
+  closesAt: string;
+  start: string;
+  end: string;
   dish: string;
   description: string;
+  ingredients: string;
   clues: [string, string, string];
   allergens: string[];
   /** Les commandes déjà passées gardent leur montant. */
@@ -206,6 +251,7 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
   const count = (n: number) => Number.isInteger(n) && n >= 0 && n <= box.weeklyStock;
   if (!input.dish.trim() || input.dish.length > 120) return "Nomme le plat (120 caractères au plus).";
   if (input.description.length > 600) return "La description dépasse 600 caractères.";
+  if (input.ingredients.length > 600) return "Les ingrédients dépassent 600 caractères.";
   if (input.clues.some((c) => c.length > 160)) return "Un indice dépasse 160 caractères.";
   if (!input.allergens.every((a) => known.includes(a))) return "Allergène inconnu.";
   if (!Number.isInteger(input.price) || input.price < MIN_PRICE || input.price > MAX_PRICE) {
@@ -213,21 +259,51 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
   }
   if (!input.slots.every((s) => count(s.capacity))) return "Nombre de places invalide.";
 
+  const step = box.delivery.slotMinutes;
+  const start = toMinutes(input.start);
+  const end = toMinutes(input.end);
+  const closesAt = fromLocalInput(input.closesAt);
+  if (!fromLocalInput(`${input.day}T00:00`)) return "Choisis le jour de livraison.";
+  if (start === null || end === null || start % step || end % step || end <= start || end - start > MAX_SLOTS * step) {
+    return `Les heures de livraison vont par demi-heures, ${(MAX_SLOTS * step) / 60} heures au plus.`;
+  }
+  if (!closesAt) return "Choisis la fermeture des réservations.";
+  if (closesAt > fromLocalInput(`${input.day}T${input.start}`)!) return "Les réservations doivent fermer avant la livraison.";
+  const times = slotStarts(start, end);
+
   const client = await db.connect();
   try {
     await client.query("begin");
     // Même verrou que la réservation : un créneau ne passe jamais sous les places déjà prises.
-    const week = await client.query("select id from weeks where id = $1 for update", [weekId]);
+    const week = await client.query(
+      "select date_livraison::text as day from weeks where id = $1 for update",
+      [weekId],
+    );
     const taken = await client.query(
-      `select slot_id, count(*)::int as held from orders
+      `select slot_id, sum(quantite)::int as held from orders
        where week_id = $1 and (statut in ('paye', 'livre') or (statut = 'en_attente' and expire_a > $2))
        group by slot_id`,
       [weekId, now],
     );
     const held = new Map<number, number>(taken.rows.map((r) => [r.slot_id, r.held]));
 
+    const current = await client.query(
+      "select to_char(heure, 'HH24:MI') as time from slots where week_id = $1 and ouvert order by heure",
+      [weekId],
+    );
+    const dayChanged = week.rows[0]?.day !== input.day;
+    const hoursChanged = current.rows.map((r) => r.time).join() !== times.join();
+
     let error = week.rows[0] ? "" : "Semaine introuvable.";
-    if (!error && input.slots.some((s) => s.capacity < (held.get(s.id) ?? 0))) {
+    if (!error && (dayChanged || hoursChanged) && held.size > 0) {
+      error = "Des box sont déjà réservées : le jour et les heures de livraison ne changent plus.";
+    }
+    if (!error && dayChanged) {
+      const other = await client.query("select 1 from weeks where date_livraison = $1", [input.day]);
+      if (input.day < localDay(now)) error = "Ce jour de livraison est déjà passé.";
+      else if (other.rowCount) error = "Une autre semaine est déjà prévue ce jour-là.";
+    }
+    if (!error && !hoursChanged && input.slots.some((s) => s.capacity < (held.get(s.id) ?? 0))) {
       error = "Un créneau a déjà plus de commandes que ce nombre de places.";
     }
     if (error) {
@@ -237,14 +313,30 @@ export async function updateWeek(db: Pool, weekId: number, input: WeekInput, now
 
     await client.query(
       `update weeks set plat_secret = $2, indice_1 = $3, indice_2 = $4, indice_3 = $5,
-         allergenes = $6, prix = $7, capacite_totale = $8, description = $9 where id = $1`,
+         allergenes = $6, prix = $7, capacite_totale = $8, description = $9, ingredients = $10,
+         date_livraison = $11, cloture_a = $12 where id = $1`,
       [weekId, input.dish.trim(), ...input.clues.map((c) => c.trim()), input.allergens, input.price,
-        box.weeklyStock, input.description.trim()],
+        box.weeklyStock, input.description.trim(), input.ingredients.trim(), input.day, closesAt],
     );
-    for (const slot of input.slots) {
-      await client.query("update slots set capacite = $3 where id = $1 and week_id = $2", [slot.id, weekId, slot.capacity]);
+    if (hoursChanged) {
+      // Nouveaux créneaux : les places saisies ne leur correspondent plus.
+      await client.query("update slots set ouvert = false where week_id = $1", [weekId]);
+      await client.query(
+        `insert into slots (week_id, heure, capacite)
+         select $1, c.heure, c.capacite from unnest($2::time[], $3::int[]) as c (heure, capacite)
+         on conflict (week_id, heure) do update set capacite = excluded.capacite, ouvert = true`,
+        [weekId, times, shareStock(times.length)],
+      );
+      await client.query(
+        "delete from slots s where s.week_id = $1 and not s.ouvert and not exists (select 1 from orders where slot_id = s.id)",
+        [weekId],
+      );
+    } else {
+      for (const slot of input.slots) {
+        await client.query("update slots set capacite = $3 where id = $1 and week_id = $2", [slot.id, weekId, slot.capacity]);
+      }
     }
-    const offered = await client.query("select sum(capacite)::int as total from slots where week_id = $1", [weekId]);
+    const offered = await client.query("select sum(capacite)::int as total from slots where week_id = $1 and ouvert", [weekId]);
     if (offered.rows[0].total < box.weeklyStock) {
       await client.query("rollback");
       return `Les créneaux doivent offrir au moins ${box.weeklyStock} places au total.`;

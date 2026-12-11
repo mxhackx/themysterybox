@@ -41,7 +41,9 @@ async function Profile({ account }: { account: Account }) {
               <p className="font-extrabold first-letter:uppercase">
                 {formatDay(new Date(`${order.deliveryDate}T12:00:00Z`))}, {order.time}
               </p>
-              <p className="text-sm text-ash">{STATUS[order.status]}</p>
+              <p className="text-sm text-ash">
+                {order.quantity} box · {STATUS[order.status]}
+              </p>
               {order.status === "paid" && order.code && (
                 <p className="mt-2 text-sm">
                   Code livreur : <strong className="text-2xl tracking-[0.2em] text-amber">{order.code}</strong>
@@ -53,7 +55,7 @@ async function Profile({ account }: { account: Account }) {
                     <div key={i}>
                       <dt className="text-[13px] font-extrabold text-amber">Indice {i + 1}</dt>
                       <dd className={`leading-relaxed ${clue ? "font-bold" : "text-sm text-muted"}`}>
-                        {clue ? `« ${clue} »` : i === 2 ? "Rendez-vous samedi à 12h." : "Pas encore publié."}
+                        {clue ? `« ${clue} »` : i === 2 ? `Rendez-vous ${order.clue3At}.` : "Pas encore publié."}
                       </dd>
                     </div>
                   ))}

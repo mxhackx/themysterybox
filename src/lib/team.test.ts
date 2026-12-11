@@ -35,8 +35,13 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
   });
 
   const week = (patch: Partial<WeekInput> = {}): WeekInput => ({
+    day: "2026-12-14",
+    closesAt: "2026-12-14T12:30",
+    start: "18:00",
+    end: "20:00",
     dish: "Plat",
     description: " Riz et poisson. ",
+    ingredients: " Riz, poisson ",
     clues: ["un", "deux", "trois"],
     allergens: [],
     price: 5000,
@@ -50,6 +55,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
       slotId: 1,
       allergies: ["lait"],
       otherAllergy: "",
+      quantity: 1,
       operator: "MTN",
       firstName: "Ama",
       lastName: "Dossou",
@@ -86,7 +92,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 0 }] }), now)).toContain("créneau");
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 37 }] }), now)).toContain("150");
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 40 }] }), now)).toBe("");
-    expect(await getDashboard(db, 1, now)).toMatchObject({ confirmed: 1, week: { capacity: 150, dish: "Plat", description: "Riz et poisson." } });
+    expect(await getDashboard(db, 1, now)).toMatchObject({ confirmed: 1, week: { capacity: 150, dish: "Plat", description: "Riz et poisson.", ingredients: "Riz, poisson" } });
   });
 
   it("change le prix des prochaines commandes seulement", async () => {
@@ -96,6 +102,31 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     expect(await updateWeek(db, 1, week({ price: 6000 }), now)).toBe("");
     expect((await getOpenWeek(db, now))?.price).toBe(6000);
     expect((await db.query("select montant from orders")).rows).toEqual([{ montant: 5000 }]);
+  });
+
+  it("change le jour, les heures et la fermeture tant que rien n'est réservé", async () => {
+    await createWeek(db, now);
+    const friday = week({ day: "2026-12-18", closesAt: "2026-12-17T20:00", start: "12:00", end: "13:30" });
+    expect(await updateWeek(db, 1, { ...friday, closesAt: "2026-12-18T12:30" }, now)).toContain("avant la livraison");
+    expect(await updateWeek(db, 1, { ...friday, start: "12:10" }, now)).toContain("demi-heures");
+    expect(await updateWeek(db, 1, friday, now)).toBe("");
+    expect((await getDashboard(db, 1, now))?.week).toMatchObject({
+      deliveryDate: "2026-12-18", closesAt: "2026-12-17T20:00", start: "12:00", end: "13:30", locked: false,
+    });
+    expect((await getOpenWeek(db, now))?.slots.map((s) => [s.time, s.remaining])).toEqual([["12h00", 50], ["12h30", 50], ["13h00", 50]]);
+
+    // La suivante reprend le même rythme.
+    const next = await createWeek(db, now);
+    expect((await getDashboard(db, next, now))?.week).toMatchObject({ deliveryDate: "2026-12-25", start: "12:00", end: "13:30" });
+    expect(await updateWeek(db, next, friday, now)).toContain("déjà prévue");
+  });
+
+  it("ne déplace pas une livraison déjà réservée, mais laisse changer la fermeture", async () => {
+    await createWeek(db, now);
+    await paidOrder();
+    expect(await updateWeek(db, 1, week({ end: "21:00" }), now)).toContain("réservées");
+    expect(await updateWeek(db, 1, week({ day: "2026-12-15" }), now)).toContain("réservées");
+    expect(await updateWeek(db, 1, week({ closesAt: "2026-12-13T18:00", slots: [{ id: 1, capacity: 38 }] }), now)).toBe("");
   });
 
   it("signale une commande devenue dangereuse", async () => {

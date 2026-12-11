@@ -8,7 +8,9 @@ import { after } from "next/server";
 import type { SendCodeResult } from "@/app/compte/actions";
 import { consumeCode, issueCode, normalizeEmail } from "@/lib/accounts";
 import { saveChef } from "@/lib/chef";
+import { suggestClue } from "@/lib/clues";
 import { getDb } from "@/lib/db";
+import { getLlm } from "@/lib/llm";
 import { getMailer } from "@/lib/mailer";
 import { createTeamSession, createWeek, isTeamEmail, updateWeek, validateDelivery } from "@/lib/team";
 import { closeTeamSession, currentTeamEmail, openTeamSession } from "@/lib/team-session";
@@ -72,8 +74,13 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
     db,
     Number(form.get("weekId")),
     {
+      day: text("day"),
+      closesAt: text("closesAt"),
+      start: text("start"),
+      end: text("end"),
       dish: text("dish"),
       description: text("description"),
+      ingredients: text("ingredients"),
       clues: [text("clue1"), text("clue2"), text("clue3")],
       allergens: form.getAll("allergens").map(String),
       price: Number(form.get("price")),
@@ -86,6 +93,28 @@ export async function saveWeek(form: FormData): Promise<FormMessage> {
   if (error) return { ok: false, text: error };
   refresh();
   return { ok: true, text: "Enregistré." };
+}
+
+/** Propose un indice. Le plat, sa description et ses ingrédients partent chez Groq ; rien n'est enregistré. */
+export async function generateClue(form: FormData): Promise<FormMessage> {
+  if (!(await teamDb())) return DENIED;
+  const llm = getLlm();
+  if (!llm) return { ok: false, text: "La génération n’est pas activée." };
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const rank = Number(form.get("rank"));
+  const description = text("description").slice(0, 600);
+  if (![0, 1, 2].includes(rank)) return { ok: false, text: "Indice inconnu." };
+  const ingredients = text("ingredients").slice(0, 600);
+  if (!description && !ingredients) return { ok: false, text: "Écris d’abord la description ou les ingrédients." };
+
+  const clue = await suggestClue(llm, {
+    rank,
+    dish: text("dish").slice(0, 120),
+    description,
+    ingredients,
+    others: [0, 1, 2].filter((i) => i !== rank).map((i) => text(`clue${i + 1}`).slice(0, 160)),
+  });
+  return clue ? { ok: true, text: clue } : { ok: false, text: "Pas de proposition, réessaie." };
 }
 
 export async function saveChefProfile(form: FormData): Promise<FormMessage> {

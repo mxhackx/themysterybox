@@ -3,7 +3,6 @@ import { getDb } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { getOpenWeek } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payment";
-import { nextCutoff } from "@/lib/schedule";
 import { currentAccount } from "@/lib/session";
 import { OrderForm } from "./OrderForm";
 import { CloseButton } from "./Shells";
@@ -37,10 +36,10 @@ export async function OrderScreen() {
   const closed = !week
     ? {
         title: "C’est fermé.",
-        text: `Les commandes ferment le lundi à 12h30. Prochaine box : ${formatDay(nextCutoff(now))}.`,
+        text: "La prochaine box se prépare. Reviens bientôt.",
       }
     : week.remaining === 0
-      ? { title: "Complet.", text: "Toutes les boxes de ce lundi sont parties. Reviens la semaine prochaine." }
+      ? { title: "Complet.", text: "Toutes les boxes de cette semaine sont parties. Reviens la semaine prochaine." }
       : null;
 
   return (
