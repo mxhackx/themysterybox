@@ -9,6 +9,7 @@ import {
   getDashboard,
   getTeamEmail,
   isTeamEmail,
+  listClients,
   updateWeek,
   moveOrder,
   validateDelivery,
@@ -73,6 +74,22 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     await recordPaymentResult(db, { provider: "test", reference: result.orderId, success: true, amount: 5000, payload: {} }, now);
     return result.orderId;
   }
+
+  it("regroupe les commandes payées par client, sans les paiements en cours", async () => {
+    await createWeek(db, now);
+    await db.query(`
+      insert into customers (prenom, nom, email, telephone) values
+        ('Ama', 'Dossou', 'Ama@exemple.com', '0197000001'), ('Ama', 'Dossou', 'ama@exemple.com', '0197000002'),
+        ('Yann', 'Kiki', 'yann@exemple.com', '0197000003')`);
+    await db.query(`
+      insert into orders (week_id, slot_id, customer_id, statut, allergies, adresse, numero_paiement, operateur, quantite, montant, ip_hash, expire_a, paye_le)
+      select 1, (select min(id) from slots), v.customer, v.statut, '{aucune}', v.adresse, '0197000001', 'MTN', v.q, v.q * 5000, 'x', now(), v.paid
+      from (values (1, 'paye', 'Ancienne', 1, timestamptz '2026-12-01'), (2, 'livre', 'Nouvelle', 2, timestamptz '2026-12-08'),
+                   (3, 'en_attente', 'Cotonou', 1, null)) as v (customer, statut, adresse, q, paid)`);
+    expect(await listClients(db)).toEqual([
+      { email: "ama@exemple.com", name: "Ama Dossou", phone: "0197000002", address: "Nouvelle", orders: 2, boxes: 3, spent: 15000, lastDelivery: "2026-12-14" },
+    ]);
+  });
 
   it("prépare le prochain lundi puis le suivant", async () => {
     await createWeek(db, now);

@@ -69,6 +69,8 @@ distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès auss
   jour, les heures, la fermeture, le prix et le stock de la précédente.
 - **Paiements sans box** : argent arrivé après la libération de la place. Le client n'a pas de box :
   à lui rendre depuis FeexPay.
+- **Clients** : tous ceux qui ont payé, avec commandes, total dépensé et contacts ; recherche et tri.
+- **Commandes** en colonnes ou en tableau, avec recherche par nom, numéro ou quartier.
 - **Le chef** : nom, présentation et photo affichés sur l'accueil.
 
 Garde-fous :
@@ -128,7 +130,8 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs partent
 
 ## Design
 
-- Terracotta, brun et crème. Titres en Gasoek One, texte en Manrope, tutoiement.
+- Fond blanc, texte noir, accents rouge, rose, violet et bleu. Titres en Parisienne (manuscrite), texte
+  en Manrope, tutoiement.
 - La marmite et la box sont des rendus 3D : `blender -b -P scripts/render-3d.py -- <dossier>`, puis
   conversion en WebP dans `public/3d/`. La vapeur vient de
   `python3 scripts/steam.py public/3d/steam.webp`.

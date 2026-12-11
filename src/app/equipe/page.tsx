@@ -7,10 +7,12 @@ import { getDb } from "@/lib/db";
 import { getLlm } from "@/lib/llm";
 import { dishPhotoUrl } from "@/lib/dishes";
 import { formatDay, formatPrice } from "@/lib/format";
-import { getDashboard, listWeeks, nextTimetable } from "@/lib/team";
+import { getDashboard, listClients, listWeeks, nextTimetable } from "@/lib/team";
 import { currentTeamEmail } from "@/lib/team-session";
 import { confirmTeamCode, prepareWeek, sendTeamCode, teamLogout } from "./actions";
 import { ChefForm } from "./ChefForm";
+import { ClientList } from "./ClientList";
+import { Stats } from "./crm";
 import { DishPhotoForm } from "./DishPhotoForm";
 import { OrderList } from "./OrderList";
 import { card, secondary } from "./ui";
@@ -24,31 +26,9 @@ export const metadata: Metadata = {
 
 const day = (iso: string) => formatDay(new Date(`${iso}T12:00:00Z`));
 
-function Stat({ label, value, of }: { label: string; value: number; of?: number }) {
-  return (
-    <div className={`${card} flex min-w-0 flex-col gap-1 max-md:p-3`}>
-      <dt className="text-[13px] font-bold text-muted">{label}</dt>
-      <dd className="text-2xl font-extrabold">
-        {value}
-        {of !== undefined && <span className="text-base text-muted"> / {of}</span>}
-      </dd>
-      {of !== undefined && (
-        // <progress> et non une largeur en `style`, que la CSP refuse.
-        <dd>
-          <progress
-            value={value}
-            max={Math.max(of, 1)}
-            aria-label={label}
-            className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-hairline [&::-moz-progress-bar]:bg-flame [&::-webkit-progress-bar]:bg-hairline [&::-webkit-progress-value]:bg-flame"
-          />
-        </dd>
-      )}
-    </div>
-  );
-}
-
 const VIEWS = [
   { id: "commandes", label: "Commandes", icon: "M5 6h14M5 12h14M5 18h9" },
+  { id: "clients", label: "Clients", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c.6-3.600 3-5 6-5s5.400 1.400 6 5M16 4.500a3.500 3.500 0 0 1 0 6.500M18 15.500c1.700.800 2.700 2.300 3 4.500" },
   { id: "semaine", label: "La semaine", icon: "M4 7h16v13H4zM4 11h16M8 4v4M16 4v4" },
   { id: "remboursements", label: "Paiements sans box", icon: "M3 7h18v11H3zM3 11h18" },
   { id: "chef", label: "Le chef", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5 8-5s7 1 8 5" },
@@ -56,16 +36,29 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]["id"];
 
-async function Team({ semaine, creneau, view }: { semaine: number | null; creneau: number | null; view: View }) {
+type TeamProps = {
+  semaine: number | null;
+  creneau: number | null;
+  view: View;
+  query: string;
+  table: boolean;
+  who: "tous" | "fideles";
+  sort: "recents" | "depense";
+};
+
+async function Team({ semaine, creneau, view, query, table, who, sort }: TeamProps) {
   const db = getDb()!;
   const now = new Date();
-  const [data, weeks, next, chef] = await Promise.all([
+  const [data, weeks, next, chef, clients] = await Promise.all([
     getDashboard(db, semaine, now),
     listWeeks(db),
     nextTimetable(db, now),
     view === "chef" ? getChef(db) : null,
+    view === "clients" ? listClients(db) : null,
   ]);
   const title = VIEWS.find((v) => v.id === view)!.label;
+  // Les clients et le chef ne dépendent pas d'une semaine.
+  const weekly = view !== "chef" && view !== "clients";
 
   return (
     <div className="admin flex flex-1 flex-col bg-hairline/40 md:flex-row">
@@ -114,7 +107,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl">{title}</h1>
-          {view !== "chef" && (
+          {weekly && (
             // `key` : le menu se referme quand on change de semaine ou de rubrique.
             <details key={`${view}-${data?.week.id}`} className="relative">
               <summary className={`${secondary} list-none gap-2 bg-night [&::-webkit-details-marker]:hidden`}>
@@ -146,17 +139,22 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
 
         {chef && <ChefForm name={chef.name} presentation={chef.presentation} photoUrl={chefPhotoUrl(chef)} />}
 
-        {!data && view !== "chef" && <p className="text-ash">Aucune semaine. Prépare la première avec le menu en haut.</p>}
+        {!data && weekly && <p className="text-ash">Aucune semaine. Prépare la première avec le menu en haut.</p>}
+
+        {clients && <ClientList clients={clients} query={query} who={who} sort={sort} />}
 
         {data && view === "commandes" && (
           <>
-            <dl className="grid grid-cols-3 gap-2 md:gap-3">
-              <Stat label="Box payées" value={data.confirmed} of={data.week.capacity} />
-              <Stat label="Box livrées" value={data.delivered} of={data.confirmed} />
-              <Stat label="Paiements en cours" value={data.pending} />
-            </dl>
+            <Stats
+              items={[
+                { label: "Encaissé", value: formatPrice(data.orders.reduce((sum, o) => sum + o.amount, 0)), hint: `${data.orders.length} commande${data.orders.length > 1 ? "s" : ""}`, tone: "violet" },
+                { label: "Box payées", value: String(data.confirmed), hint: `sur ${data.week.capacity}`, tone: "flame" },
+                { label: "Box livrées", value: String(data.delivered), hint: `sur ${data.confirmed}`, tone: "azure" },
+                { label: "Paiements en cours", value: String(data.pending), hint: "places gardées 10 min", tone: "red" },
+              ]}
+            />
             <section aria-label="Suivi des commandes" className="flex min-w-0 flex-col gap-3">
-              <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id} />
+              <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id} query={query} table={table} />
             </section>
           </>
         )}
@@ -204,9 +202,19 @@ const id = (value: string | string[] | undefined) =>
 export default async function TeamPage({ searchParams }: PageProps<"/equipe">) {
   // L'accès est vérifié avant toute lecture des commandes.
   if (await currentTeamEmail()) {
-    const { semaine, creneau, vue } = await searchParams;
+    const { semaine, creneau, vue, q, affichage, qui, tri } = await searchParams;
     const view = VIEWS.find((v) => v.id === vue)?.id ?? "commandes";
-    return <Team semaine={id(semaine)} creneau={id(creneau)} view={view} />;
+    return (
+      <Team
+        semaine={id(semaine)}
+        creneau={id(creneau)}
+        view={view}
+        query={typeof q === "string" ? q.slice(0, 80) : ""}
+        table={affichage === "tableau"}
+        who={qui === "fideles" ? "fideles" : "tous"}
+        sort={tri === "depense" ? "depense" : "recents"}
+      />
+    );
   }
   return (
     <main className="admin flex flex-1 flex-col items-center justify-center bg-hairline/40 px-4 py-10">

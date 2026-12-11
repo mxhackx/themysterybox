@@ -61,6 +61,7 @@ export type TeamOrder = {
   /** Vrai si les allergènes de la box ont changé après la commande. */
   danger: boolean;
   quantity: number;
+  amount: number;
   stage: number;
   delivered: boolean;
 };
@@ -95,6 +96,36 @@ export type Dashboard = {
   refunds: { id: string; name: string; phone: string; amount: number }[];
 };
 
+export type Client = {
+  email: string;
+  name: string;
+  phone: string;
+  address: string;
+  orders: number;
+  boxes: number;
+  spent: number;
+  /** Jour de la dernière livraison commandée. */
+  lastDelivery: string;
+};
+
+/** Un client par e-mail, avec ses commandes payées. Les coordonnées sont les plus récentes. */
+export async function listClients(db: Pool): Promise<Client[]> {
+  const { rows } = await db.query(
+    `select lower(c.email) as email,
+       (array_agg(c.prenom || ' ' || c.nom order by o.paye_le desc))[1] as name,
+       (array_agg(c.telephone order by o.paye_le desc))[1] as phone,
+       (array_agg(o.adresse order by o.paye_le desc))[1] as address,
+       count(*)::int as orders, sum(o.quantite)::int as boxes, sum(o.montant)::int as spent,
+       max(w.date_livraison)::text as "lastDelivery"
+     from orders o join customers c on c.id = o.customer_id join weeks w on w.id = o.week_id
+     where o.statut in ('paye', 'livre')
+     group by lower(c.email)
+     order by max(o.paye_le) desc
+     limit 1000`,
+  );
+  return rows;
+}
+
 export async function listWeeks(db: Pool): Promise<{ id: number; deliveryDate: string }[]> {
   const { rows } = await db.query(
     `select id, date_livraison::text as "deliveryDate" from weeks order by date_livraison desc limit 6`,
@@ -128,7 +159,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       [week.id, now],
     ),
     db.query(
-      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre, o.quantite, o.etape,
+      `select o.id, o.slot_id, o.statut, o.adresse, o.latitude, o.longitude, o.allergies, o.allergie_autre, o.quantite, o.montant, o.etape,
          c.prenom, c.nom, c.telephone
        from orders o join customers c on c.id = o.customer_id
        where o.week_id = $1 and o.statut in ('paye', 'livre')
@@ -159,6 +190,7 @@ export async function getDashboard(db: Pool, weekId: number | null, now: Date): 
       .map((a) => (a === "autre" ? o.allergie_autre : allergenLabel(a))),
     danger: conflicts(o.allergies, o.allergie_autre, week.allergenes).length > 0,
     quantity: o.quantite,
+    amount: o.montant,
     stage: o.statut === "livre" ? DELIVERED : o.etape,
     delivered: o.statut === "livre",
   }));
