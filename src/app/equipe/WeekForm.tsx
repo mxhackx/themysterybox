@@ -18,6 +18,10 @@ export function WeekForm({ week, slots }: Pick<Dashboard, "week" | "slots">) {
         Plat secret (équipe seulement)
         <input name="dish" defaultValue={week.dish} required maxLength={120} className={input} />
       </label>
+      <label className={label}>
+        Description du plat (équipe seulement)
+        <textarea name="description" defaultValue={week.description} rows={4} maxLength={600} placeholder="Ingrédients, accompagnement, façon de servir…" className={input} />
+      </label>
       {CLUES.map((title, i) => (
         <label key={title} className={label}>
           {title}

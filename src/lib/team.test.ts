@@ -36,6 +36,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
 
   const week = (patch: Partial<WeekInput> = {}): WeekInput => ({
     dish: "Plat",
+    description: " Riz et poisson. ",
     clues: ["un", "deux", "trois"],
     allergens: [],
     price: 5000,
@@ -85,7 +86,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 0 }] }), now)).toContain("créneau");
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 37 }] }), now)).toContain("150");
     expect(await updateWeek(db, 1, week({ slots: [{ id: 1, capacity: 40 }] }), now)).toBe("");
-    expect(await getDashboard(db, 1, now)).toMatchObject({ confirmed: 1, week: { capacity: 150, dish: "Plat" } });
+    expect(await getDashboard(db, 1, now)).toMatchObject({ confirmed: 1, week: { capacity: 150, dish: "Plat", description: "Riz et poisson." } });
   });
 
   it("change le prix des prochaines commandes seulement", async () => {

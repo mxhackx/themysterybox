@@ -74,7 +74,7 @@ npm run dev
 
 ## Espace équipe
 
-- `/equipe` : préparer un lundi, publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
+- `/equipe` : préparer un lundi, nommer et décrire le plat (visible par l'équipe seulement), publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
   créneau (150 box par lundi, fixe),
   voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
   remboursements.

@@ -119,3 +119,6 @@ create table if not exists chef (
   photo bytea,
   version integer not null default 1
 );
+
+-- Description du plat, pour l'équipe : secrète comme son nom.
+alter table weeks add column if not exists description text not null default '';
