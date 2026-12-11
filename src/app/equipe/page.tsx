@@ -13,6 +13,7 @@ import { confirmTeamCode, prepareWeek, sendTeamCode, teamLogout } from "./action
 import { ChefForm } from "./ChefForm";
 import { DishPhotoForm } from "./DishPhotoForm";
 import { OrderList } from "./OrderList";
+import { card, secondary } from "./ui";
 import { WeekForm } from "./WeekForm";
 
 export const metadata: Metadata = {
@@ -22,31 +23,38 @@ export const metadata: Metadata = {
 };
 
 const day = (iso: string) => formatDay(new Date(`${iso}T12:00:00Z`));
-const panel = "flex flex-col gap-4 rounded-2xl border border-hairline p-5 md:p-6";
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, of }: { label: string; value: number; of?: number }) {
   return (
-    <div className="rounded-2xl border border-hairline p-5">
+    <div className={`${card} flex min-w-0 flex-col gap-1 max-md:p-3`}>
       <dt className="text-[13px] font-bold text-muted">{label}</dt>
-      <dd className="font-display text-2xl sm:text-3xl">{value}</dd>
+      <dd className="text-2xl font-extrabold">
+        {value}
+        {of !== undefined && <span className="text-base text-muted"> / {of}</span>}
+      </dd>
+      {of !== undefined && (
+        // <progress> et non une largeur en `style`, que la CSP refuse.
+        <dd>
+          <progress
+            value={value}
+            max={Math.max(of, 1)}
+            aria-label={label}
+            className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-hairline [&::-moz-progress-bar]:bg-flame [&::-webkit-progress-bar]:bg-hairline [&::-webkit-progress-value]:bg-flame"
+          />
+        </dd>
+      )}
     </div>
   );
 }
 
 const VIEWS = [
-  { id: "commandes", label: "Commandes" },
-  { id: "semaine", label: "La semaine" },
-  { id: "remboursements", label: "Paiements sans box" },
-  { id: "chef", label: "Le chef" },
+  { id: "commandes", label: "Commandes", icon: "M5 6h14M5 12h14M5 18h9" },
+  { id: "semaine", label: "La semaine", icon: "M4 7h16v13H4zM4 11h16M8 4v4M16 4v4" },
+  { id: "remboursements", label: "Paiements sans box", icon: "M3 7h18v11H3zM3 11h18" },
+  { id: "chef", label: "Le chef", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5 8-5s7 1 8 5" },
 ] as const;
 
 type View = (typeof VIEWS)[number]["id"];
-
-/* Ligne de la barre latérale : l'élément courant est en couleur. */
-const item = (on: boolean) =>
-  `flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${on ? "bg-flame text-night" : "hover:bg-hairline"}`;
-const group = "px-3 text-xs font-extrabold text-muted uppercase max-md:sr-only";
-const row = "flex flex-wrap gap-1 md:flex-col md:flex-nowrap";
 
 async function Team({ semaine, creneau, view }: { semaine: number | null; creneau: number | null; view: View }) {
   const db = getDb()!;
@@ -60,106 +68,118 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
   const title = VIEWS.find((v) => v.id === view)!.label;
 
   return (
-    <div className="admin flex flex-1 flex-col md:flex-row">
+    <div className="admin flex flex-1 flex-col bg-hairline/40 md:flex-row">
       {/* En haut sur téléphone, à gauche dès que l'écran est assez large. */}
-      <aside className="flex flex-col gap-4 border-b border-hairline p-3 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
-        <p className="px-3 pt-2 text-sm font-extrabold">
-          {box.name} <span className="text-muted">· Équipe</span>
-        </p>
+      <aside className="border-b border-hairline bg-night md:w-60 md:shrink-0 md:border-r md:border-b-0">
+        <div className="flex flex-col gap-2 p-3 md:sticky md:top-0 md:h-dvh md:gap-5">
+          <div className="flex items-center justify-between gap-3 px-2 md:pt-2">
+            <p className="leading-tight font-extrabold">
+              {box.name}
+              <span className="block text-xs text-muted">Équipe</span>
+            </p>
+            <form action={teamLogout} className="md:hidden">
+              <button type="submit" className="min-h-11 cursor-pointer text-[13px] font-bold underline">
+                Me déconnecter
+              </button>
+            </form>
+          </div>
 
-        <nav aria-label="Rubriques" className={row}>
-          {VIEWS.map((v) => (
-            <Link
-              key={v.id}
-              href={`/equipe?vue=${v.id}${data ? `&semaine=${data.week.id}` : ""}`}
-              aria-current={v.id === view ? "page" : undefined}
-              className={item(v.id === view)}
-            >
-              {v.label}
-              {v.id === "remboursements" && Boolean(data?.refunds.length) && (
-                <span className="rounded-full bg-red px-2 text-xs text-night">{data!.refunds.length}</span>
-              )}
-            </Link>
-          ))}
-        </nav>
-
-        <nav aria-label="Semaines" className="flex flex-col gap-1">
-          <p className={group}>Semaines</p>
-          <div className={row}>
-            {weeks.map((w) => (
+          <nav aria-label="Rubriques" className="flex gap-1 overflow-x-auto md:flex-col">
+            {VIEWS.map((v) => (
               <Link
-                key={w.id}
-                href={`/equipe?vue=${view}&semaine=${w.id}`}
-                aria-current={w.id === data?.week.id ? "true" : undefined}
-                // Gris : la couleur désigne la rubrique ouverte.
-                className={`${item(false)} ${w.id === data?.week.id ? "bg-hairline" : ""}`}
+                key={v.id}
+                href={`/equipe?vue=${v.id}${data ? `&semaine=${data.week.id}` : ""}`}
+                aria-current={v.id === view ? "page" : undefined}
+                className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${v.id === view ? "bg-flame text-night" : "text-ash hover:bg-hairline"}`}
               >
-                <span className="inline-block first-letter:uppercase">{day(w.deliveryDate)}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px] shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round] max-md:hidden">
+                  <path d={v.icon} />
+                </svg>
+                {v.label}
+                {v.id === "remboursements" && Boolean(data?.refunds.length) && (
+                  <span className="ml-auto rounded-full bg-red px-2 text-xs text-night">{data!.refunds.length}</span>
+                )}
               </Link>
             ))}
-          </div>
-          <form action={prepareWeek}>
-            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl border border-dashed border-line px-3 text-left text-sm font-extrabold">
-              + Préparer le {day(next.day)}
+          </nav>
+
+          <form action={teamLogout} className="mt-auto max-md:hidden">
+            <button type="submit" className="min-h-11 cursor-pointer px-3 text-sm font-bold text-muted underline">
+              Me déconnecter
             </button>
           </form>
-        </nav>
-
-        <form action={teamLogout} className="md:mt-auto">
-          <button type="submit" className="min-h-11 cursor-pointer px-3 text-sm font-bold underline">
-            Me déconnecter
-          </button>
-        </form>
+        </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-6 px-5 py-6 md:px-8">
-        <h1 className="font-display text-3xl">
-          {title}
-          {data && view !== "chef" && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
-        </h1>
+      <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl">{title}</h1>
+          {view !== "chef" && (
+            // `key` : le menu se referme quand on change de semaine ou de rubrique.
+            <details key={`${view}-${data?.week.id}`} className="relative">
+              <summary className={`${secondary} list-none gap-2 bg-night [&::-webkit-details-marker]:hidden`}>
+                <span className="inline-block first-letter:uppercase">{data ? day(data.week.deliveryDate) : "Aucune semaine"}</span>
+                <span aria-hidden="true">▾</span>
+              </summary>
+              <div className="absolute right-0 z-20 mt-1 flex w-64 flex-col rounded-2xl border border-hairline bg-night p-1 shadow-xl max-sm:right-auto max-sm:left-0">
+                <nav aria-label="Semaines" className="flex max-h-72 flex-col overflow-y-auto">
+                  {weeks.map((w) => (
+                    <Link
+                      key={w.id}
+                      href={`/equipe?vue=${view}&semaine=${w.id}`}
+                      aria-current={w.id === data?.week.id ? "true" : undefined}
+                      className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-bold hover:bg-hairline ${w.id === data?.week.id ? "bg-hairline" : ""}`}
+                    >
+                      <span className="inline-block first-letter:uppercase">{day(w.deliveryDate)}</span>
+                    </Link>
+                  ))}
+                </nav>
+                <form action={prepareWeek} className="border-t border-hairline pt-1">
+                  <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl px-3 text-left text-sm font-extrabold text-flame hover:bg-hairline">
+                    + Préparer le {day(next.day)}
+                  </button>
+                </form>
+              </div>
+            </details>
+          )}
+        </header>
 
-        {chef && (
-          <section aria-label="Le chef" className={`${panel} max-w-2xl`}>
-            <ChefForm name={chef.name} presentation={chef.presentation} photoUrl={chefPhotoUrl(chef)} />
-          </section>
-        )}
+        {chef && <ChefForm name={chef.name} presentation={chef.presentation} photoUrl={chefPhotoUrl(chef)} />}
 
-        {!data && view !== "chef" && <p className="text-ash">Aucune semaine. Prépare la première depuis la barre.</p>}
+        {!data && view !== "chef" && <p className="text-ash">Aucune semaine. Prépare la première avec le menu en haut.</p>}
 
         {data && view === "commandes" && (
           <>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <Stat label="Box payées" value={`${data.confirmed} sur ${data.week.capacity}`} />
-              <Stat label="Box livrées" value={`${data.delivered} sur ${data.confirmed}`} />
-              <Stat label="Paiements en cours" value={String(data.pending)} />
+            <dl className="grid grid-cols-3 gap-2 md:gap-3">
+              <Stat label="Box payées" value={data.confirmed} of={data.week.capacity} />
+              <Stat label="Box livrées" value={data.delivered} of={data.confirmed} />
+              <Stat label="Paiements en cours" value={data.pending} />
             </dl>
-            <section aria-label="Suivi des commandes" className="flex flex-col gap-4">
+            <section aria-label="Suivi des commandes" className="flex min-w-0 flex-col gap-3">
               <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id} />
             </section>
           </>
         )}
 
         {data && view === "semaine" && (
-          <section aria-label="La semaine" className={`${panel} max-w-2xl`}>
+          <section aria-label="La semaine" className="flex max-w-6xl flex-col gap-4">
+            <DishPhotoForm
+              key={data.week.id}
+              weekId={data.week.id}
+              photoUrl={data.week.photoVersion === null ? null : dishPhotoUrl(data.week.id, data.week.photoVersion)}
+            />
             <WeekForm canGenerate={getLlm() !== null} week={data.week} slots={data.slots} />
-            <div className="mt-6 border-t border-hairline pt-6">
-              <DishPhotoForm
-                key={data.week.id}
-                weekId={data.week.id}
-                photoUrl={data.week.photoVersion === null ? null : dishPhotoUrl(data.week.id, data.week.photoVersion)}
-              />
-            </div>
           </section>
         )}
 
         {data && view === "remboursements" && (
-          <section aria-label="Paiements sans box" className={`${panel} max-w-2xl`}>
+          <section aria-label="Paiements sans box" className={`${card} max-w-3xl`}>
             {data.refunds.length === 0 ? (
               <p className="text-ash">Aucun pour cette semaine.</p>
             ) : (
               <>
                 <p className="text-sm text-ash">Ces clients ont payé après la libération de leur place : ils n’auront pas de box. Rends-leur l’argent depuis FeexPay.</p>
-                <ul className="flex flex-col">
+                <ul className="mt-3 flex flex-col">
                   {data.refunds.map((r) => (
                     <li key={r.id} className="flex flex-wrap justify-between gap-2 border-t border-hairline py-3">
                       <span className="font-extrabold">{r.name}</span>
@@ -189,8 +209,11 @@ export default async function TeamPage({ searchParams }: PageProps<"/equipe">) {
     return <Team semaine={id(semaine)} creneau={id(creneau)} view={view} />;
   }
   return (
-    <main className="admin mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10">
-      <CodeLogin title="Espace équipe" intro="Réservé à la cuisine et aux livreurs." sendCode={sendTeamCode} confirmCode={confirmTeamCode} />
+    <main className="admin flex flex-1 flex-col items-center justify-center bg-hairline/40 px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-hairline bg-night p-6 md:p-8">
+        <p className="mb-6 text-sm font-extrabold text-flame">{box.name}</p>
+        <CodeLogin title="Espace équipe" intro="Réservé à la cuisine et aux livreurs." sendCode={sendTeamCode} confirmCode={confirmTeamCode} />
+      </div>
     </main>
   );
 }

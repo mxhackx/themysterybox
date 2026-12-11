@@ -5,6 +5,7 @@ import { useState } from "react";
 import { shrinkImage } from "@/lib/shrink-image";
 import { ActionForm } from "./ActionForm";
 import { saveWeekPhoto } from "./actions";
+import { card, cardTitle, note, secondary } from "./ui";
 
 export function DishPhotoForm({ weekId, photoUrl }: { weekId: number; photoUrl: string | null }) {
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
@@ -26,26 +27,36 @@ export function DishPhotoForm({ weekId, photoUrl }: { weekId: number; photoUrl: 
 
   return (
     <ActionForm
-      className="flex flex-col gap-3"
+      className={`${card} flex flex-col gap-3`}
       action={(form) => {
         if (photo) form.set("photo", photo.blob, "plat.jpg");
         return saveWeekPhoto(form);
       }}
     >
       <input type="hidden" name="weekId" value={weekId} />
-      <h2 className="text-[15px] font-extrabold">Photo du plat</h2>
-      <p className="text-[13px] text-muted">Visible sur l’accueil seulement après la livraison.</p>
-      {preview && <img src={preview} alt="Photo du plat" width={400} height={300} className="aspect-[4/3] w-72 max-w-full rounded-2xl object-cover" />}
-      <label className="flex min-h-11 w-fit cursor-pointer items-center rounded-xl border border-line px-4 text-sm font-extrabold has-focus-visible:outline-3 has-focus-visible:outline-flame">
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
-        Choisir une photo
-      </label>
+      <div className="flex flex-wrap items-center gap-4">
+        {preview ? (
+          <img src={preview} alt="Photo du plat" width={400} height={300} className="aspect-[4/3] w-48 max-w-full rounded-xl object-cover" />
+        ) : (
+          <div className="flex aspect-[4/3] w-48 max-w-full items-center justify-center rounded-xl border border-dashed border-line text-[13px] text-muted">Pas encore de photo</div>
+        )}
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className={cardTitle}>Photo du plat</h2>
+          <p className={note}>Visible sur l’accueil seulement après la livraison.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className={secondary}>
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
+              Choisir une photo
+            </label>
+            <button type="submit" disabled={!photo} className="btn min-h-11 bg-flame text-night disabled:opacity-50">
+              Enregistrer la photo
+            </button>
+          </div>
+        </div>
+      </div>
       <p role="alert" className="text-[13px] font-bold empty:sr-only">
         {error && `⚠ ${error}`}
       </p>
-      <button type="submit" disabled={!photo} className="btn min-h-11 w-fit bg-flame text-night disabled:opacity-50">
-        Enregistrer la photo
-      </button>
     </ActionForm>
   );
 }
