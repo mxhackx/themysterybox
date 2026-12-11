@@ -28,7 +28,21 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-async function Team({ semaine, creneau }: { semaine: number | null; creneau: number | null }) {
+const VIEWS = [
+  { id: "commandes", label: "Commandes" },
+  { id: "semaine", label: "La semaine" },
+  { id: "remboursements", label: "Remboursements" },
+] as const;
+
+type View = (typeof VIEWS)[number]["id"];
+
+/* Ligne de la barre latérale : l'élément courant est noir. */
+const item = (on: boolean) =>
+  `flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${on ? "bg-cream text-night" : "hover:bg-hairline"}`;
+const group = "px-3 text-xs font-extrabold text-muted uppercase max-md:sr-only";
+const row = "flex flex-wrap gap-1 md:flex-col md:flex-nowrap";
+
+async function Team({ semaine, creneau, view }: { semaine: number | null; creneau: number | null; view: View }) {
   const db = getDb()!;
   const now = new Date();
   const [data, weeks, next] = await Promise.all([
@@ -36,83 +50,111 @@ async function Team({ semaine, creneau }: { semaine: number | null; creneau: num
     listWeeks(db),
     nextMondayToPrepare(db, now),
   ]);
+  const title = VIEWS.find((v) => v.id === view)!.label;
 
   return (
-    <main className="admin mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-        <p className="text-sm font-extrabold">
+    <div className="admin flex flex-1 flex-col md:flex-row">
+      {/* En haut sur téléphone, à gauche dès que l'écran est assez large. */}
+      <aside className="flex flex-col gap-4 border-b border-hairline p-3 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
+        <p className="px-3 pt-2 text-sm font-extrabold">
           {box.name} <span className="text-muted">· Équipe</span>
         </p>
-        <form action={teamLogout}>
-          <button type="submit" className="min-h-11 cursor-pointer text-sm font-bold underline">
+
+        <nav aria-label="Rubriques" className={row}>
+          {VIEWS.map((v) => (
+            <Link
+              key={v.id}
+              href={`/equipe?vue=${v.id}${data ? `&semaine=${data.week.id}` : ""}`}
+              aria-current={v.id === view ? "page" : undefined}
+              className={item(v.id === view)}
+            >
+              {v.label}
+              {v.id === "remboursements" && Boolean(data?.refunds.length) && (
+                <span className="rounded-full bg-red px-2 text-xs text-night">{data!.refunds.length}</span>
+              )}
+            </Link>
+          ))}
+        </nav>
+
+        <nav aria-label="Semaines" className="flex flex-col gap-1">
+          <p className={group}>Semaines</p>
+          <div className={row}>
+            {weeks.map((w) => (
+              <Link
+                key={w.id}
+                href={`/equipe?vue=${view}&semaine=${w.id}`}
+                aria-current={w.id === data?.week.id ? "true" : undefined}
+                // Gris et non noir : le noir désigne la rubrique ouverte.
+                className={`${item(false)} ${w.id === data?.week.id ? "bg-hairline" : ""}`}
+              >
+                <span className="inline-block first-letter:uppercase">{day(w.deliveryDate)}</span>
+              </Link>
+            ))}
+          </div>
+          <form action={prepareWeek}>
+            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl border border-dashed border-line px-3 text-left text-sm font-extrabold">
+              + Préparer le {day(next)}
+            </button>
+          </form>
+        </nav>
+
+        <form action={teamLogout} className="md:mt-auto">
+          <button type="submit" className="min-h-11 cursor-pointer px-3 text-sm font-bold underline">
             Me déconnecter
           </button>
         </form>
-      </header>
+      </aside>
 
-      <h1 className="font-display text-3xl first-letter:uppercase">
-        {data ? day(data.week.deliveryDate) : "Aucune semaine"}
-      </h1>
+      <main className="flex min-w-0 flex-1 flex-col gap-6 px-5 py-6 md:px-8">
+        <h1 className="font-display text-3xl">
+          {title}
+          {data && <span className="block text-base font-bold text-muted first-letter:uppercase">{day(data.week.deliveryDate)}</span>}
+        </h1>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {weeks.map((w) => (
-          <Link
-            key={w.id}
-            href={`/equipe?semaine=${w.id}`}
-            aria-current={w.id === data?.week.id ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold ${w.id === data?.week.id ? "border-cream bg-cream text-night" : "border-hairline"}`}
-          >
-            <span className="inline-block first-letter:uppercase">{day(w.deliveryDate)}</span>
-          </Link>
-        ))}
-        <form action={prepareWeek}>
-          <button type="submit" className="min-h-11 cursor-pointer rounded-full border border-dashed border-line px-4 text-sm font-extrabold">
-            + Préparer le {day(next)}
-          </button>
-        </form>
-      </div>
+        {!data && <p className="text-ash">Aucune semaine. Prépare le prochain lundi depuis la barre.</p>}
 
-      {data && (
-        <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Commandes payées" value={`${data.confirmed} sur ${data.week.capacity}`} />
-            <Stat label="Livraisons validées" value={`${data.delivered} sur ${data.confirmed}`} />
-            <Stat label="Paiements en cours" value={String(data.pending)} />
-            <Stat label="À rembourser" value={String(data.refunds.length)} />
-          </dl>
-
-          {data.refunds.length > 0 && (
-            <section aria-labelledby="remboursements" className="rounded-2xl border-2 border-red p-5">
-              <h2 id="remboursements" className="font-display text-xl">
-                À rembourser
-              </h2>
-              <ul className="mt-2 text-sm">
-                {data.refunds.map((r) => (
-                  <li key={r.id}>
-                    {r.name} · {r.phone} · {formatPrice(r.amount)}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-            <section aria-labelledby="commandes" className={panel}>
-              <h2 id="commandes" className="font-display text-xl">
-                Commandes par créneau
-              </h2>
+        {data && view === "commandes" && (
+          <>
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <Stat label="Commandes payées" value={`${data.confirmed} sur ${data.week.capacity}`} />
+              <Stat label="Livraisons validées" value={`${data.delivered} sur ${data.confirmed}`} />
+              <Stat label="Paiements en cours" value={String(data.pending)} />
+            </dl>
+            <section aria-label="Commandes par créneau" className={panel}>
               <OrderList data={data} slotId={data.slots.find((s) => s.id === creneau)?.id ?? data.slots[0]?.id} />
             </section>
-            <section aria-labelledby="semaine-titre" className={panel}>
-              <h2 id="semaine-titre" className="font-display text-xl">
-                La semaine
-              </h2>
-              <WeekForm week={data.week} slots={data.slots} />
-            </section>
-          </div>
-        </>
-      )}
-    </main>
+          </>
+        )}
+
+        {data && view === "semaine" && (
+          <section aria-label="La semaine" className={`${panel} max-w-2xl`}>
+            <WeekForm week={data.week} slots={data.slots} />
+          </section>
+        )}
+
+        {data && view === "remboursements" && (
+          <section aria-label="À rembourser" className={`${panel} max-w-2xl`}>
+            {data.refunds.length === 0 ? (
+              <p className="text-ash">Rien à rembourser pour cette semaine.</p>
+            ) : (
+              <>
+                <p className="text-sm text-ash">Paiements reçus sans place disponible. À rembourser depuis FeexPay.</p>
+                <ul className="flex flex-col">
+                  {data.refunds.map((r) => (
+                    <li key={r.id} className="flex flex-wrap justify-between gap-2 border-t border-hairline py-3">
+                      <span className="font-extrabold">{r.name}</span>
+                      <span>
+                        {r.phone} · {formatPrice(r.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
 
@@ -122,8 +164,9 @@ const id = (value: string | string[] | undefined) =>
 export default async function TeamPage({ searchParams }: PageProps<"/equipe">) {
   // L'accès est vérifié avant toute lecture des commandes.
   if (await currentTeamEmail()) {
-    const { semaine, creneau } = await searchParams;
-    return <Team semaine={id(semaine)} creneau={id(creneau)} />;
+    const { semaine, creneau, vue } = await searchParams;
+    const view = VIEWS.find((v) => v.id === vue)?.id ?? "commandes";
+    return <Team semaine={id(semaine)} creneau={id(creneau)} view={view} />;
   }
   return (
     <main className="admin mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10">

@@ -59,7 +59,8 @@ export async function prepareWeek(): Promise<void> {
   const db = await teamDb();
   if (!db) return;
   const id = await createWeek(db, new Date());
-  redirect(`/equipe?semaine=${id}`);
+  // Une semaine neuve est d'abord à remplir.
+  redirect(`/equipe?vue=semaine&semaine=${id}`);
 }
 
 export async function saveWeek(form: FormData): Promise<FormMessage> {
