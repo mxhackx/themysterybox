@@ -307,10 +307,9 @@ export default async function Home() {
               <h2 id="chef-titre" className="font-display text-[clamp(2.6rem,5vw,4.5rem)] leading-[1.05]">
                 {chef.name}
               </h2>
-              <p className="max-w-xl text-lg leading-relaxed font-medium">
-                Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant {words.closing},
-                il cuisine, et ta box arrive chaude entre {words.from} et {words.to}, à {box.city}. Il y en a{" "}
-                {stock}, pas une de plus.
+              <p className="max-w-xl text-lg leading-relaxed font-medium whitespace-pre-line break-words">
+                {chef.presentation ||
+                  `Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant ${words.closing}, il cuisine, et ta box arrive chaude entre ${words.from} et ${words.to}, à ${box.city}. Il y en a ${stock}, pas une de plus.`}
               </p>
             </div>
           </div>

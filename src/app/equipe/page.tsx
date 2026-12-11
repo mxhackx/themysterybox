@@ -120,7 +120,7 @@ async function Team({ semaine, creneau, view }: { semaine: number | null; crenea
 
         {chef && (
           <section aria-label="Le chef" className={`${panel} max-w-2xl`}>
-            <ChefForm name={chef.name} photoUrl={chefPhotoUrl(chef)} />
+            <ChefForm name={chef.name} presentation={chef.presentation} photoUrl={chefPhotoUrl(chef)} />
           </section>
         )}
 

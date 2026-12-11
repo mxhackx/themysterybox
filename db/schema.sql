@@ -147,3 +147,6 @@ alter table orders add column if not exists etape smallint not null default 0 ch
 -- Photo du plat, montrée au public après la livraison.
 alter table weeks add column if not exists photo bytea;
 alter table weeks add column if not exists photo_version integer not null default 0;
+
+-- Présentation du chef ; vide, l'accueil affiche le texte par défaut.
+alter table chef add column if not exists presentation text not null default '';

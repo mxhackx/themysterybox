@@ -65,7 +65,7 @@ distincte des comptes clients. Retirer un e-mail de la liste ferme l'accès auss
   jour, les heures, la fermeture, le prix et le stock de la précédente.
 - **Paiements sans box** : argent arrivé après la libération de la place. Le client n'a pas de box :
   à lui rendre depuis FeexPay.
-- **Le chef** : nom et photo affichés sur l'accueil.
+- **Le chef** : nom, présentation et photo affichés sur l'accueil.
 
 Garde-fous :
 
