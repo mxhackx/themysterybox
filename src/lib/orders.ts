@@ -23,6 +23,7 @@ export type OpenWeek = {
   allergens: string[];
   /** `null` : indice pas encore publié. */
   clues: (string | null)[];
+  stock: number;
   remaining: number;
   slots: SlotAvailability[];
 };
@@ -88,6 +89,7 @@ export async function getOpenWeek(db: Pool, now: Date): Promise<OpenWeek | null>
     price: week.prix,
     allergens: week.allergenes,
     clues: [week.c1, null, null],
+    stock: week.capacite_totale,
     remaining,
     slots: slots.rows.map((s) => ({
       id: s.id,

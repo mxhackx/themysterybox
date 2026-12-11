@@ -87,7 +87,7 @@ Le plat, sa description, ses ingrédients et les questions des visiteurs sont en
 
 ## Espace équipe
 
-- `/equipe` : régler le jour de livraison, les heures et la fermeture des réservations (verrouillés dès qu'une box est réservée, sauf la fermeture) ; l'indice 3 va aux clients qui ont payé, 30 minutes avant leur créneau ; nommer et décrire le plat, lister ses ingrédients (visibles par l'équipe seulement), publier les indices et les allergènes, changer le prix (5 000 F par défaut) et les places par
+- `/equipe` : régler le jour de livraison, les heures et la fermeture des réservations (verrouillés dès qu'une box est réservée, sauf la fermeture) ; l'indice 3 va aux clients qui ont payé, 30 minutes avant leur créneau ; nommer et décrire le plat, lister ses ingrédients (visibles par l'équipe seulement), publier les indices et les allergènes, changer le prix, le stock (150 par défaut) et les places par
   créneau (150 box par lundi, fixe),
   voir les commandes par créneau, valider chaque livraison avec le code du client, suivre les
   remboursements.

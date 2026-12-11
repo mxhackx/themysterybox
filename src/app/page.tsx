@@ -190,6 +190,7 @@ export default async function Home() {
   const week = await openWeek(now);
   const account = await currentAccount();
   const price = week?.price ?? box.priceXof;
+  const stock = week?.stock ?? box.weeklyStock;
   const chef = await currentChef();
   const words = describeTimetable(await timetable(now));
 
@@ -234,7 +235,7 @@ export default async function Home() {
                       <span className="text-flame">et personne ne sait lequel.</span> Tu réserves ta box avant
                       {words.closing}. Des indices te mettent sur la piste. Le {words.weekday}, entre {words.from} et {words.to}, elle arrive
                       chaude chez toi. <span className="text-flame">Tu ouvres, tu goûtes, tu devines.</span> Il y
-                      en a {box.weeklyStock}, pas une de plus.
+                      en a {stock}, pas une de plus.
                     </p>
                     <OrderLink>Réserve ta box</OrderLink>
                   </div>
@@ -265,7 +266,7 @@ export default async function Home() {
               <p className="max-w-xl text-lg leading-relaxed font-medium">
                 Un seul plat par semaine, et personne ne te dit lequel. Tu commandes avant {words.closing},
                 il cuisine, et ta box arrive chaude entre {words.from} et {words.to}, à {box.city}. Il y en a{" "}
-                {box.weeklyStock}, pas une de plus.
+                {stock}, pas une de plus.
               </p>
             </div>
           </div>

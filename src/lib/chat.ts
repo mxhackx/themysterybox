@@ -21,7 +21,7 @@ export function chatSystemPrompt(week: OpenWeek | null, timetable: Timetable): s
   const facts = [
     `Un seul plat par semaine, secret jusqu'à l'ouverture de la box. Il est cuisiné le ${t.weekday} à ${box.city}.`,
     `Commande en ligne avant ${t.closing} (heure du Bénin). Livraison le ${t.weekday} entre ${t.from} et ${t.to}, par créneaux de 30 minutes.`,
-    `Livraison à ${box.city} seulement. ${box.weeklyStock} box par livraison.`,
+    `Livraison à ${box.city} seulement. ${week?.stock ?? box.weeklyStock} box par livraison.`,
     `Prix : ${price}, livraison comprise.`,
     `Paiement par mobile money : MTN, Moov ou Celtiis.`,
     `Pour commander : bouton « Réserve ta box ». Jusqu'à ${box.maxPerOrder} box par commande, même adresse et même créneau. Le compte se crée à la commande, la connexion se fait par un code reçu par e-mail.`,
