@@ -45,6 +45,7 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     clues: ["un", "deux", "trois"],
     allergens: [],
     price: 5000,
+    stock: 150,
     slots: [{ id: 1, capacity: 38 }],
     ...patch,
   });
@@ -127,6 +128,24 @@ describe.skipIf(!url)("équipe (Postgres)", () => {
     expect(await updateWeek(db, 1, week({ end: "21:00" }), now)).toContain("réservées");
     expect(await updateWeek(db, 1, week({ day: "2026-12-15" }), now)).toContain("réservées");
     expect(await updateWeek(db, 1, week({ closesAt: "2026-12-13T18:00", slots: [{ id: 1, capacity: 38 }] }), now)).toBe("");
+  });
+
+  it("règle le stock, répartit les places et le reprend la semaine suivante", async () => {
+    await createWeek(db, now);
+    const places = async () => (await getDashboard(db, 1, now))!.slots.map((s) => s.capacity);
+    const untouched = (await getDashboard(db, 1, now))!.slots.map((s) => ({ id: s.id, capacity: s.capacity }));
+    expect(await updateWeek(db, 1, week({ stock: 0 }), now)).toContain("stock");
+    expect(await updateWeek(db, 1, week({ stock: 41, price: 6000, slots: untouched }), now)).toBe("");
+    expect(await places()).toEqual([11, 10, 10, 10]);
+    const next = await createWeek(db, now);
+    expect((await getDashboard(db, next, now))?.week).toMatchObject({ capacity: 41, price: 6000 });
+  });
+
+  it("ne descend pas le stock sous les box réservées", async () => {
+    await createWeek(db, now);
+    await paidOrder();
+    await db.query("update orders set quantite = 3");
+    expect(await updateWeek(db, 1, week({ stock: 2 }), now)).toContain("3 box");
   });
 
   it("signale une commande devenue dangereuse", async () => {

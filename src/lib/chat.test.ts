@@ -16,7 +16,7 @@ describe("chat", () => {
   it("annonce le prix et les allergènes de la semaine", () => {
     const prompt = chatSystemPrompt({
       id: 1, deliveryDate: "2026-12-14", closesAt: new Date(), price: 6000, allergens: ["oeuf"],
-      clues: ["Il a mariné.", null, null], remaining: 12, slots: [],
+      clues: ["Il a mariné.", null, null], stock: 150, remaining: 12, slots: [],
     }, defaultTimetable(new Date("2026-12-10T09:00:00Z")));
     expect(prompt).toContain("Œuf");
     expect(prompt).toContain("avant lundi 12h30");

@@ -4,7 +4,8 @@ export const box = {
   chef: "Koffi Adjovi", // nom provisoire, fictif
   city: "Cotonou",
   priceXof: 5000, // livraison comprise ; modifiable par semaine dans /equipe
-  weeklyStock: 150, // fixe
+  weeklyStock: 150, // stock de la première semaine ; réglable ensuite dans /equipe
+  maxStock: 1000,
   maxPerOrder: 5, // pour qu'une seule personne ne vide pas le stock
   // Bénin : UTC+1 toute l’année, sans heure d’été.
   timeZone: "Africa/Porto-Novo",

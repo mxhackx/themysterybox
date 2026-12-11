@@ -36,7 +36,7 @@ export function WeekForm({ week, slots, canGenerate }: Pick<Dashboard, "week" | 
         <p className="col-span-2 text-[13px] text-muted">
           {week.locked
             ? "Des box sont réservées : le jour et les heures de livraison ne changent plus."
-            : "Si tu changes les heures, les places sont réparties à parts égales."}
+            : "Si tu changes les heures ou le stock, les places par créneau sont réparties à parts égales."}
         </p>
       </fieldset>
       <label className={label}>
@@ -71,13 +71,17 @@ export function WeekForm({ week, slots, canGenerate }: Pick<Dashboard, "week" | 
         Prix d’une box (F CFA, livraison comprise)
         <input name="price" type="number" min={MIN_PRICE} max={MAX_PRICE} defaultValue={week.price} required className={input} />
       </label>
+      <label className={label}>
+        Nombre de box en vente
+        <input name="stock" type="number" min={1} max={box.maxStock} defaultValue={week.capacity} required className={input} />
+      </label>
       <fieldset>
-        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau ({box.weeklyStock} box par livraison)</legend>
-        <div className="grid grid-cols-4 gap-2">
+        <legend className="mb-1.5 text-[13px] font-bold">Places par créneau</legend>
+        <div key={slots.map((s) => s.capacity).join()} className="grid grid-cols-4 gap-2">
           {slots.map((slot) => (
             <label key={slot.id} className={label}>
               {slot.time}
-              <input name={`slot-${slot.id}`} type="number" min={slot.held} max={box.weeklyStock} defaultValue={slot.capacity} required className={input} />
+              <input name={`slot-${slot.id}`} type="number" min={slot.held} max={box.maxStock} defaultValue={slot.capacity} required className={input} />
             </label>
           ))}
         </div>
