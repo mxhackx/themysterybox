@@ -83,7 +83,7 @@ export default async function AccountPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 py-6">
       <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold">
-        ← Accueil
+        Accueil
       </Link>
       {account ? (
         <Profile account={account} />
