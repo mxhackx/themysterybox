@@ -12,3 +12,8 @@ export const formatPrice = (xof: number) => `${price.format(xof)} F CFA`;
 
 /** « lundi 14 décembre » */
 export const formatDay = (date: Date) => day.format(date);
+
+const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: box.timeZone });
+
+/** « 14 décembre 2026 » */
+export const formatDate = (value: Date) => date.format(value);

@@ -347,6 +347,14 @@ body {
 }
 
 /* Un tableau de bord se lit : titres en Manrope, boutons sans gros contour. */
+/* Facture imprimée : marges de page et couleurs conservées. */
+.paper {
+  print-color-adjust: exact;
+}
+@page {
+  margin: 14mm;
+}
+
 .admin .font-display {
   font-family: var(--font-sans);
   font-weight: 800;
